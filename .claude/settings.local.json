@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rm:*)",
+      "Bash(npm run lint)",
+      "Bash(npm install:*)",
+      "Bash(mv:*)",
+      "Bash(npm start)",
+      "Bash(kill:*)",
+      "Bash(git restore:*)",
+      "Bash(npx expo run:web:*)",
+      "Bash(npx expo start:*)",
+      "Bash(mkdir:*)",
+      "Bash(npx expo install:*)",
+      "Bash(npm start:*)",
+      "Bash(pkill:*)",
+      "Bash(curl:*)",
+      "Bash(npx eas:*)",
+      "Bash(node:*)",
+      "Bash(npm run ios:*)",
+      "Bash(npx pod-install:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(npm run web:*)",
+      "Bash(grep:*)",
+      "Bash(npx:*)"
+    ],
+    "deny": []
+  }
+}

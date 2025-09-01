@@ -1,0 +1,117 @@
+{
+  "tokens": {
+    "LIFE": {
+      "symbol": "LIFE",
+      "name": "Life Token", 
+      "filename": "life.png",
+      "description": "Life区块链原生代币"
+    },
+    "ETH": {
+      "symbol": "ETH",
+      "name": "Ethereum",
+      "filename": "eth.png", 
+      "description": "以太坊原生代币"
+    },
+    "BNB": {
+      "symbol": "BNB", 
+      "name": "BNB Chain",
+      "filename": "bnb.png",
+      "description": "币安智能链原生代币"
+    },
+    "USDT": {
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "filename": "usdt.png",
+      "description": "泰达币稳定币"
+    }
+  },
+  "chains": {
+    "life": {
+      "name": "Life Network",
+      "filename": "life-chain.png",
+      "description": "Life区块链网络图标"
+    },
+    "ethereum": {
+      "name": "Ethereum Network", 
+      "filename": "ethereum-chain.png",
+      "description": "以太坊网络图标"
+    },
+    "bsc": {
+      "name": "BNB Smart Chain",
+      "filename": "bnb-chain.png", 
+      "description": "币安智能链网络图标"
+    }
+  },
+  "config": {
+    "defaultImage": "life.png",
+    "basePath": "./assets/pic/",
+    "supportedFormats": ["png", "jpg", "jpeg", "svg"],
+    "fallbackStrategy": "use_default",
+    "description": "本地图片资源配置文件 - 用于管理代币和区块链网络的图标资源"
+  },
+  "usage": {
+    "description": "图片使用说明",
+    "examples": [
+      "代币图标: getTokenImage('LIFE') -> assets/pic/life.png",
+      "区块链图标: getChainImage('ethereum') -> assets/pic/ethereum-chain.png", 
+      "未知代币: getTokenImage('UNKNOWN') -> assets/pic/life.png (默认)",
+      "自定义代币: 根据合约地址查找对应图片文件"
+    ],
+    "naming_convention": {
+      "tokens": "使用代币符号小写，如: btc.png, eth.png, usdt.png",
+      "chains": "使用链名称-chain格式，如: ethereum-chain.png, bsc-chain.png",
+      "custom": "对于导入的自定义代币，使用合约地址前缀，如: 0x123...456.png"
+    }
+  },
+  "required_images": [
+    {
+      "filename": "life.png",
+      "type": "default",
+      "priority": "critical",
+      "status": "exists",
+      "description": "默认图标，必须存在"
+    },
+    {
+      "filename": "eth.png", 
+      "type": "token",
+      "priority": "high",
+      "status": "missing",
+      "description": "以太坊代币图标"
+    },
+    {
+      "filename": "bnb.png",
+      "type": "token", 
+      "priority": "high",
+      "status": "missing",
+      "description": "BNB代币图标"
+    },
+    {
+      "filename": "usdt.png",
+      "type": "token",
+      "priority": "medium", 
+      "status": "missing",
+      "description": "USDT稳定币图标"
+    },
+    {
+      "filename": "life-chain.png",
+      "type": "chain",
+      "priority": "high",
+      "status": "missing", 
+      "description": "Life区块链网络图标"
+    },
+    {
+      "filename": "ethereum-chain.png",
+      "type": "chain",
+      "priority": "high",
+      "status": "missing",
+      "description": "以太坊网络图标"
+    },
+    {
+      "filename": "bnb-chain.png", 
+      "type": "chain",
+      "priority": "high",
+      "status": "missing",
+      "description": "币安智能链网络图标"
+    }
+  ]
+}

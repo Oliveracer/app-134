@@ -1,0 +1,8 @@
+utils/api.ts
+utils/permissions.ts
+utils/recordingManager.ts
+utils/storage.ts
+utils/updates.ts
+store/index.ts
+components/*.tsx
+pages/*.tsx

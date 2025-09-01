@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "LifeChain",
+    "version": "1.0.3",
+    "slug": "828-test",
+    "scheme": "lifechain",
+    "extra": {
+      "eas": {
+        "projectId": "68bfddb9-e76b-45ae-bf52-ded2381bdf36"
+      }
+    },
+    "android": {
+      "package": "com.qiqiqi.lifeapp",
+      "versionCode": 4,
+      "runtimeVersion": "1.0.0",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/logo2.png",
+        "backgroundColor": "#ffffff"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "updates": {
+      "url": "https://u.expo.dev/68bfddb9-e76b-45ae-bf52-ded2381bdf36",
+      "checkAutomatically": "ON_LOAD"
+    },
+    "ios": {
+      "buildNumber": "4", 
+      "runtimeVersion": "1.0.0",
+      "icon": "./assets/images/logo2.png",
+      "bundleIdentifier": "com.qiqiqi.lifeapp"
+    },
+    "icon": "./assets/images/logo2.png"
+  }
+}
