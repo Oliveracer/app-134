@@ -1,4 +1,4 @@
-import { StyleSheet, ScrollView, View, Alert, Modal, TextInput, TouchableOpacity, Animated, Platform, RefreshControl } from 'react-native';
+import { StyleSheet, ScrollView, View, Alert, Modal, TextInput, TouchableOpacity, Animated, Platform, RefreshControl, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ToastManager } from '../../utils/toast';
@@ -35,7 +35,9 @@ import { useAndroidFadeIn, useAndroidRefreshAnimation } from '@/utils/androidAni
 import { ActivityBanner } from '@/components/ActivityBanner';
 import { ACTIVITY_BANNERS } from '@/constants/banners';
 import { getCryptoPrices, formatCNYPrice, calculateTokenValueCNY, type CryptoPrice } from '@/utils/cryptoPrice';
-import { Invitation, shouldShowInvitation } from '@/components/Invitation';
+import { Invitation, shouldShowInvitation, shouldShowInvitationForAddress } from '@/components/Invitation';
+import { Asset } from 'expo-asset';
+import * as Sharing from 'expo-sharing';
 // 使用全局钱包地址，不再硬编码
 const STORAGE_KEY = 'imported_tokens';
 
@@ -78,7 +80,7 @@ export default function HomeScreen() {
   const [paymentPasswordSetupModalVisible, setPaymentPasswordSetupModalVisible] = useState(false);
   // 手动邀请码弹框状态
   const [manualInvitationVisible, setManualInvitationVisible] = useState(false);
-  
+
   const [invitationLoading, setInvitationLoading] = useState(false);
   // 数字滚动动画相关
   const [displayValue, setDisplayValue] = useState(0);
@@ -334,6 +336,217 @@ export default function HomeScreen() {
     }
   };
 
+  // 分享设置相关状态
+  const [shareSettingsVisible, setShareSettingsVisible] = useState(false);
+  const [shareUrl, setShareUrl] = useState('http://153.92.209.123:7641/apk/life.apk');
+  const [shareMessage, setShareMessage] = useState('LifeChain下载链接，请复制到浏览器下载！');
+  const [shareTitle, setShareTitle] = useState('分享链接');
+  const [shareTypeModalVisible, setShareTypeModalVisible] = useState(false);
+
+  // 分享功能
+  const handleShare = async () => {
+    try {
+      const result = await Share.share({
+        message: `${shareMessage}\n\n${shareUrl}`,
+        url: shareUrl,
+        title: shareTitle
+      });
+
+      if (result.action === Share.sharedAction) {
+        // 显示分享成功后的选择弹窗
+        Alert.alert(
+          '分享成功',
+          '您想要做什么？',
+          [
+            {
+              text: '留在当前应用',
+              style: 'default',
+              onPress: () => {
+                ToastManager.success({
+                  title: '✅ 分享成功',
+                  message: '链接已成功分享',
+                  duration: 2000,
+                });
+              }
+            },
+            {
+              text: '返回应用',
+              style: 'default',
+              onPress: () => {
+                // 这里可以添加返回应用的逻辑
+                ToastManager.success({
+                  title: '✅ 分享成功',
+                  message: '已返回应用',
+                  duration: 2000,
+                });
+              }
+            }
+          ],
+          { cancelable: true }
+        );
+      }
+    } catch (error) {
+      ToastManager.error({
+        title: '❌ 分享失败',
+        message: '无法分享链接，请稍后重试',
+        duration: 3000,
+      });
+    }
+  };
+
+  // 海报分享功能
+  const handlePosterShare = async () => {
+    try {
+      // 检查 Sharing 是否可用
+      const isAvailable = await Sharing.isAvailableAsync();
+
+      if (!isAvailable) {
+        ToastManager.error({
+          title: '❌ 分享失败',
+          message: '您的设备不支持分享功能',
+          duration: 3000,
+        });
+        return;
+      }
+
+      // 检查 Asset 是否可用
+      if (!Asset) {
+        ToastManager.error({
+          title: '❌ 分享失败',
+          message: '资源加载失败，请稍后重试',
+          duration: 3000,
+        });
+        return;
+      }
+
+      // 使用 Asset.fromModule 来获取正确的文件路径
+      const asset = Asset.fromModule(require('../../assets/images/poster02.png'));
+
+      // 确保资源已下载
+      if (!asset.downloaded) {
+        await asset.downloadAsync();
+      }
+
+      // 检查本地 URI 是否可用
+      const localUri = asset.localUri || asset.uri;
+      if (!localUri) {
+        ToastManager.error({
+          title: '❌ 分享失败',
+          message: '图片资源路径无效',
+          duration: 3000,
+        });
+        return;
+      }
+
+      // 分享图片
+      const result = await Sharing.shareAsync(localUri, {
+        mimeType: 'image/png',
+        dialogTitle: shareTitle,
+        UTI: 'public.png'
+      });
+
+      // 显示分享成功后的选择弹窗
+      Alert.alert(
+        '分享成功',
+        '您想要做什么？',
+        [
+          {
+            text: '留在当前应用',
+            style: 'default',
+            onPress: () => {
+              ToastManager.success({
+                title: '✅ 分享成功',
+                message: '海报已成功分享',
+                duration: 2000,
+              });
+            }
+          },
+          {
+            text: '返回应用',
+            style: 'default',
+            onPress: () => {
+              ToastManager.success({
+                title: '✅ 分享成功',
+                message: '已返回应用',
+                duration: 2000,
+              });
+            }
+          }
+        ],
+        { cancelable: true }
+      );
+    } catch (error) {
+      console.log('海报分享错误:', error);
+
+      // 根据错误类型提供更具体的错误信息
+      let errorMessage = '无法分享海报，请稍后重试';
+      if (error instanceof Error && error.message) {
+        if (error.message.includes('permission')) {
+          errorMessage = '缺少必要权限，请在设置中允许应用访问存储';
+        } else if (error.message.includes('not found')) {
+          errorMessage = '图片文件未找到，请检查资源文件';
+        } else if (error.message.includes('network')) {
+          errorMessage = '网络连接失败，请检查网络设置';
+        }
+      }
+
+      ToastManager.error({
+        title: '❌ 分享失败',
+        message: errorMessage,
+        duration: 3000,
+      });
+    }
+  };
+
+  // 打开分享设置
+  const openShareSettings = () => {
+    setShareSettingsVisible(true);
+  };
+
+  // 保存分享设置
+  const saveShareSettings = async () => {
+    try {
+      await AsyncStorage.setItem('shareSettings', JSON.stringify({
+        url: shareUrl,
+        message: shareMessage,
+        title: shareTitle
+      }));
+
+      setShareSettingsVisible(false);
+      ToastManager.success({
+        title: '✅ 设置已保存',
+        message: '分享设置已更新',
+        duration: 2000,
+      });
+    } catch (error) {
+      ToastManager.error({
+        title: '❌ 保存失败',
+        message: '无法保存设置，请稍后重试',
+        duration: 3000,
+      });
+    }
+  };
+
+  // 加载分享设置
+  const loadShareSettings = async () => {
+    try {
+      const settings = await AsyncStorage.getItem('shareSettings');
+      if (settings) {
+        const parsedSettings = JSON.parse(settings);
+        setShareUrl(parsedSettings.url || 'https://www.baidu.com');
+        setShareMessage(parsedSettings.message || '分享一个有趣的链接给您！');
+        setShareTitle(parsedSettings.title || '分享链接');
+      }
+    } catch (error) {
+      console.log('加载分享设置失败:', error);
+    }
+  };
+
+  // 组件加载时读取分享设置
+  useEffect(() => {
+    loadShareSettings();
+  }, []);
+
   // 支付密码验证成功后的回调
   const handlePasswordVerified = async () => {
     // 检查是否有待处理的账户操作
@@ -386,7 +599,7 @@ export default function HomeScreen() {
             setRecipientAddress(data.recipientAddress);
             setSelectedChain(data.selectedChain);
             // walletMode已经在全局状态中
-            
+
             // 执行转账逻辑
             executeTransferWithData(data);
             // 清除待处理操作
@@ -413,7 +626,7 @@ export default function HomeScreen() {
       setPendingPasswordOperation(null);
     } else {
       // 没有待处理的账户操作，执行转账
-      executeTransfer();
+      handleTransfer();
     }
   };
 
@@ -535,7 +748,7 @@ export default function HomeScreen() {
                   setTransferAmount('');
                   setRecipientAddress('');
                   setSelectedToken(null);
-                  
+
                   // 重置密码验证状态，下次转账需要重新验证
                   resetPasswordVerification();
 
@@ -869,7 +1082,7 @@ export default function HomeScreen() {
                   setTransferAmount('');
                   setRecipientAddress('');
                   setSelectedToken(null);
-                  
+
                   // 重置密码验证状态，下次转账需要重新验证
                   resetPasswordVerification();
 
@@ -1081,12 +1294,13 @@ export default function HomeScreen() {
     if (!isWalletAvailable || showInvitation) return;
     console.log('启动邀请弹窗轮询检查');
     const timer = setInterval(async () => {
-      const shouldShow = await shouldShowInvitation();
+      // 使用基于地址的检查
+      const shouldShow = await shouldShowInvitationForAddress(currentAddress);
       console.log('轮询检查邀请弹窗:', shouldShow);
       if (shouldShow) setShowInvitation(true);
     }, 5000);
     return () => clearInterval(timer);
-  }, [isWalletAvailable, showInvitation]);
+  }, [isWalletAvailable, showInvitation, currentAddress]);
 
   // 获取加密货币价格
   const fetchCryptoPrices = useCallback(async () => {
@@ -1102,36 +1316,36 @@ export default function HomeScreen() {
   const calculateCurrentChainTotalCNY = useCallback(() => {
     let totalCNY = 0;
     const chainTokens = tokens[selectedChain] || [];
-    
+
     // 遍历当前链的所有代币
     chainTokens.forEach(token => {
       if (token.balance && cryptoPrices[token.symbol]) {
         totalCNY += calculateTokenValueCNY(token.balance, cryptoPrices[token.symbol].priceCNY);
       }
     });
-    
+
     return totalCNY;
   }, [tokens, selectedChain, cryptoPrices]);
-  
+
   // 数字滚动动画
   useEffect(() => {
     const newTarget = calculateCurrentChainTotalCNY();
     setTargetValue(newTarget);
-    
+
     // 清除之前的动画
     if (animationRef.current) {
       clearInterval(animationRef.current);
     }
-    
+
     const startValue = displayValue;
     const difference = newTarget - startValue;
     const duration = 1000; // 1秒动画
     const steps = 30; // 30帧
     const stepDuration = duration / steps;
     const stepValue = difference / steps;
-    
+
     let currentStep = 0;
-    
+
     animationRef.current = setInterval(() => {
       currentStep++;
       if (currentStep >= steps) {
@@ -1146,7 +1360,7 @@ export default function HomeScreen() {
         setDisplayValue(startValue + difference * easedProgress);
       }
     }, stepDuration);
-    
+
     return () => {
       if (animationRef.current) {
         clearInterval(animationRef.current);
@@ -1535,6 +1749,45 @@ export default function HomeScreen() {
   const currentChain = CHAINS[selectedChain];
   const currentTokens = tokens[selectedChain] || [];
 
+  // 新增：API基础URL常量
+  const API_BASE_URL = 'https://life-mainnet.com/nft/v1';
+
+  // 新增：用户推荐人信息状态
+  const [userReferrerInfo, setUserReferrerInfo] = useState<{
+    referral_code: string;
+    referrer_wallet: string;
+    referred_at: string;
+  } | null>(null);
+
+  // 新增：获取用户推荐人信息
+  const fetchUserReferrerInfo = async () => {
+    if (!currentAddress) return;
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/referral/referrer/${currentAddress}`
+      );
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        setUserReferrerInfo(data.data);
+        console.log('获取到用户推荐人信息:', data.data);
+      } else {
+        setUserReferrerInfo(null);
+      }
+    } catch (error) {
+      console.error('获取用户推荐人信息失败:', error);
+      setUserReferrerInfo(null);
+    }
+  };
+
+  // 监听地址变化，获取推荐人信息
+  useEffect(() => {
+    if (currentAddress && isWalletAvailable) {
+      fetchUserReferrerInfo();
+    }
+  }, [currentAddress, isWalletAvailable]);
+
   return (
     <ThemedView style={styles.container}>
       <View style={styles.headerContainer}>
@@ -1605,14 +1858,23 @@ export default function HomeScreen() {
                   Life Wallet
                 </ThemedText>
               </View>
-              <TouchableOpacity
-                onPress={() => setMoreMenuVisible(true)}
-                style={styles.moreButton}
-              >
-                <ThemedText style={[styles.moreButtonText, { color: isDark ? '#fff' : '#333' }]}>
-                  账户管理
-                </ThemedText>
-              </TouchableOpacity>
+              <View style={styles.titleRightContainer}>
+                <TouchableOpacity
+                  onPress={() => setShareTypeModalVisible(true)}
+                  onLongPress={openShareSettings}
+                  style={styles.shareButton}
+                >
+                  <Ionicons name="share-social" size={20} color={isDark ? '#fff' : '#333'} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setMoreMenuVisible(true)}
+                  style={styles.moreButton}
+                >
+                  <ThemedText style={[styles.moreButtonText, { color: isDark ? '#fff' : '#333' }]}>
+                    账户管理
+                  </ThemedText>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
 
@@ -2729,7 +2991,7 @@ export default function HomeScreen() {
                   <Ionicons name="chevron-forward" size={16} color={isDark ? '#CBD5E0' : '#718096'} />
                 </TouchableOpacity>
               )}
-              
+
               {/* 连接/断开钱包 */}
               <TouchableOpacity
                 onPress={() => {
@@ -2756,7 +3018,7 @@ export default function HomeScreen() {
                         ]
                       );
                     };
-                    
+
                     if (Platform.OS === 'android') {
                       setTimeout(showDisconnectAlert, 50);
                     } else {
@@ -2776,20 +3038,20 @@ export default function HomeScreen() {
                 }}
                 style={styles.moreMenuItem}
               >
-                <Ionicons 
-                  name={walletMode === 'internal' ? "log-out" : (walletConnected ? "bluetooth" : "bluetooth-outline")} 
-                  size={20} 
-                  color={walletMode === 'internal' || walletConnected ? "#F56565" : "#48BB78"} 
+                <Ionicons
+                  name={walletMode === 'internal' ? "log-out" : (walletConnected ? "bluetooth" : "bluetooth-outline")}
+                  size={20}
+                  color={walletMode === 'internal' || walletConnected ? "#F56565" : "#48BB78"}
                 />
                 <ThemedText style={[styles.moreMenuItemText, { color: isDark ? '#fff' : '#333' }]}>
                   {walletMode === 'internal' ? '断开钱包' : (walletConnected ? '断开硬件钱包' : '连接钱包')}
                 </ThemedText>
                 <Ionicons name="chevron-forward" size={16} color={isDark ? '#CBD5E0' : '#718096'} />
               </TouchableOpacity>
-              
+
               {/* 分割线 */}
               <View style={[styles.moreMenuDivider, { backgroundColor: isDark ? '#4A5568' : '#E2E8F0' }]} />
-              
+
               {/* 支付密码 */}
               <TouchableOpacity
                 onPress={() => {
@@ -2823,18 +3085,213 @@ export default function HomeScreen() {
             </View>
           </View>
         </TouchableOpacity>
-         
       </Modal>
-      <Invitation 
-        isVisible={showInvitation} 
-        onClose={() => setShowInvitation(false)}/>
+
+      {/* 邀请码弹框 */}
+      <Invitation
+        isVisible={showInvitation}
+        onClose={() => setShowInvitation(false)}
+      />
+
       {/* 新增：手动打开的邀请码弹框 */}
-  <Invitation 
-    isVisible={manualInvitationVisible} 
-    onClose={() => setManualInvitationVisible(false)}
-    forceShow={true}
-  />
-      </ThemedView>
+      <Invitation
+        isVisible={manualInvitationVisible}
+        onClose={() => setManualInvitationVisible(false)}
+        forceShow={true}
+      />
+
+      {/* 分享设置弹窗 */}
+      <Modal
+        visible={shareSettingsVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShareSettingsVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Animated.View
+            style={[
+              styles.shareSettingsModal,
+              { backgroundColor: isDark ? '#2D3748' : '#fff' }
+            ]}
+          >
+            <View style={styles.shareSettingsHeader}>
+              <ThemedText style={[styles.shareSettingsTitle, { color: isDark ? '#fff' : '#333' }]}>
+                分享设置
+              </ThemedText>
+              <TouchableOpacity
+                onPress={() => setShareSettingsVisible(false)}
+                style={styles.closeButton}
+              >
+                <Ionicons name="close" size={24} color={isDark ? '#fff' : '#333'} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.shareSettingsContent}>
+              {/* 分享标题 */}
+              <View style={styles.shareInputGroup}>
+                <ThemedText style={[styles.shareInputLabel, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                  分享标题
+                </ThemedText>
+                <TextInput
+                  style={[
+                    styles.shareTextInput,
+                    {
+                      backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
+                      color: isDark ? '#fff' : '#333',
+                      borderColor: isDark ? '#4A5568' : '#E2E8F0'
+                    }
+                  ]}
+                  value={shareTitle}
+                  onChangeText={setShareTitle}
+                  placeholder="输入分享标题"
+                  placeholderTextColor={isDark ? '#A0AEC0' : '#718096'}
+                />
+              </View>
+
+              {/* 分享消息 */}
+              <View style={styles.shareInputGroup}>
+                <ThemedText style={[styles.shareInputLabel, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                  分享消息
+                </ThemedText>
+                <TextInput
+                  style={[
+                    styles.shareTextArea,
+                    {
+                      backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
+                      color: isDark ? '#fff' : '#333',
+                      borderColor: isDark ? '#4A5568' : '#E2E8F0'
+                    }
+                  ]}
+                  value={shareMessage}
+                  onChangeText={setShareMessage}
+                  placeholder="输入分享消息内容"
+                  placeholderTextColor={isDark ? '#A0AEC0' : '#718096'}
+                  multiline={true}
+                  numberOfLines={3}
+                />
+              </View>
+
+              {/* 分享链接 */}
+              <View style={styles.shareInputGroup}>
+                <ThemedText style={[styles.shareInputLabel, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                  分享链接
+                </ThemedText>
+                <TextInput
+                  style={[
+                    styles.shareTextInput,
+                    {
+                      backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
+                      color: isDark ? '#fff' : '#333',
+                      borderColor: isDark ? '#4A5568' : '#E2E8F0'
+                    }
+                  ]}
+                  value={shareUrl}
+                  onChangeText={setShareUrl}
+                  placeholder="输入要分享的链接"
+                  placeholderTextColor={isDark ? '#A0AEC0' : '#718096'}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
+            </View>
+
+            <View style={styles.shareSettingsFooter}>
+              <TouchableOpacity
+                onPress={() => setShareSettingsVisible(false)}
+                style={[styles.shareCancelButton, { backgroundColor: isDark ? '#4A5568' : '#E2E8F0' }]}
+              >
+                <ThemedText style={[styles.shareCancelButtonText, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                  取消
+                </ThemedText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={saveShareSettings}
+                style={[styles.shareSaveButton, { backgroundColor: '#8b5cf6' }]}
+              >
+                <ThemedText style={styles.shareSaveButtonText}>
+                  保存设置
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
+        </View>
+      </Modal>
+
+      {/* 分享类型选择弹窗 */}
+      <Modal
+        visible={shareTypeModalVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShareTypeModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Animated.View
+            style={[
+              styles.shareTypeModal,
+              { backgroundColor: isDark ? '#2D3748' : '#fff' }
+            ]}
+          >
+            <View style={styles.shareTypeHeader}>
+              <ThemedText style={[styles.shareTypeTitle, { color: isDark ? '#fff' : '#333' }]}>
+                选择下载分享方式
+              </ThemedText>
+              <TouchableOpacity
+                onPress={() => setShareTypeModalVisible(false)}
+                style={styles.closeButton}
+              >
+                <Ionicons name="close" size={24} color={isDark ? '#fff' : '#333'} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.shareTypeContent}>
+              {/* 链接分享 */}
+              <TouchableOpacity
+                onPress={() => {
+                  setShareTypeModalVisible(false);
+                  handleShare();
+                }}
+                style={[styles.shareTypeOption, { backgroundColor: isDark ? '#4A5568' : '#F7FAFC' }]}
+              >
+                <View style={styles.shareTypeIconContainer}>
+                  <Ionicons name="link-outline" size={32} color="#8b5cf6" />
+                </View>
+                <View style={styles.shareTypeTextContainer}>
+                  <ThemedText style={[styles.shareTypeOptionTitle, { color: isDark ? '#fff' : '#333' }]}>
+                    链接分享
+                  </ThemedText>
+                  <ThemedText style={[styles.shareTypeOptionDesc, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                    分享下载链接到微信、QQ等应用
+                  </ThemedText>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={isDark ? '#CBD5E0' : '#718096'} />
+              </TouchableOpacity>
+
+              {/* 海报分享 */}
+              <TouchableOpacity
+                onPress={() => {
+                  setShareTypeModalVisible(false);
+                  handlePosterShare();
+                }}
+                style={[styles.shareTypeOption, { backgroundColor: isDark ? '#4A5568' : '#F7FAFC' }]}
+              >
+                <View style={styles.shareTypeIconContainer}>
+                  <Ionicons name="image-outline" size={32} color="#059669" />
+                </View>
+                <View style={styles.shareTypeTextContainer}>
+                  <ThemedText style={[styles.shareTypeOptionTitle, { color: isDark ? '#fff' : '#333' }]}>
+                    海报分享
+                  </ThemedText>
+                  <ThemedText style={[styles.shareTypeOptionDesc, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                    分享精美海报图片到社交平台
+                  </ThemedText>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={isDark ? '#CBD5E0' : '#718096'} />
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
+        </View>
+      </Modal>
+    </ThemedView>
   );
 }
 
@@ -3307,6 +3764,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  titleRightContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  shareButton: {
+    padding: 8,
+    borderRadius: 20,
+    marginRight: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 36,
+    minHeight: 36,
+  },
   moreButton: {
     padding: 12,
     paddingHorizontal: 16,
@@ -3526,12 +3996,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  // modalOverlay: {
+  //   flex: 1,
+  //   backgroundColor: 'rgba(0, 0, 0, 0.6)',
+  //   justifyContent: 'center',
+  //   alignItems: 'center',
+  // },
   modalContent: {
     width: '85%',
     borderRadius: 15,
@@ -3849,7 +4319,7 @@ const styles = StyleSheet.create({
   // 更多菜单样式
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -3897,5 +4367,129 @@ const styles = StyleSheet.create({
   moreMenuItemText: {
     fontSize: 16,
     flex: 1,
+  },
+  // 分享设置弹窗样式
+  shareSettingsModal: {
+    width: '100%',
+    maxWidth: 400,
+    borderRadius: 20,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  shareSettingsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  shareSettingsTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  shareSettingsContent: {
+    marginBottom: 20,
+  },
+  shareInputGroup: {
+    marginBottom: 16,
+  },
+  shareInputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  shareTextInput: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
+  shareTextArea: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    minHeight: 80,
+    textAlignVertical: 'top',
+  },
+  shareSettingsFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  shareCancelButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  shareCancelButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  shareSaveButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  shareSaveButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: 'white',
+  },
+  // 分享类型选择弹窗样式
+  shareTypeModal: {
+    width: '100%',
+    maxWidth: 400,
+    borderRadius: 20,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  shareTypeHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  shareTypeTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  shareTypeContent: {
+    marginBottom: 20,
+  },
+  shareTypeOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+  shareTypeIconContainer: {
+    marginRight: 16,
+  },
+  shareTypeTextContainer: {
+    flex: 1,
+  },
+  shareTypeOptionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  shareTypeOptionDesc: {
+    fontSize: 14,
+  },
+  shareTypeFooter: {
+    alignItems: 'center',
   },
 });

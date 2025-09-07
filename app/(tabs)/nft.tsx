@@ -154,6 +154,13 @@ export default function NFTScreen() {
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [selectedNFT, setSelectedNFT] = useState<UserNFT | null>(null);
 
+  // 新增：用户推荐人信息状态
+  const [userReferrerInfo, setUserReferrerInfo] = useState<{
+    referral_code: string;
+    referrer_wallet: string;
+    referred_at: string;
+  } | null>(null);
+
   // 检查钱包连接
   const isWalletConnected = walletMode === 'internal' && currentAddress;
 
@@ -319,6 +326,25 @@ export default function NFTScreen() {
     }
   };
 
+  // 获取用户推荐人信息
+  const fetchUserReferrerInfo = async () => {
+    if (!currentAddress) return;
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/referral/referrer/${currentAddress}`
+      );
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        setUserReferrerInfo(data.data);
+        console.log('获取到用户推荐人信息:', data.data);
+      }
+    } catch (error) {
+      console.error('获取用户推荐人信息失败:', error);
+    }
+  };
+
   // 购买NFT - 入口函数，包含密码验证
   const handlePurchase = async () => {
     console.log('[NFT购买] 开始购买流程');
@@ -448,11 +474,15 @@ export default function NFTScreen() {
       // 1. 创建订单
       console.log('开始创建订单...');
       console.log('API地址:', `${API_BASE_URL}/wallet/orders/create`);
+      
+      // 自动填入用户推荐码（如果有的话）
+      const finalReferralCode = referralCode || userReferrerInfo?.referral_code || undefined;
+      
       console.log('请求参数:', {
         collection_id: parseInt(selectedCollection.id),
         quantity: purchaseQuantity,
         buyer_address: currentAddress,
-        referral_code: referralCode || undefined,
+        referral_code: finalReferralCode,
       });
 
       const orderResponse = await fetch(
@@ -467,7 +497,7 @@ export default function NFTScreen() {
             collection_id: parseInt(selectedCollection.id),
             quantity: purchaseQuantity,
             buyer_address: currentAddress,
-            referral_code: referralCode || undefined,
+            referral_code: finalReferralCode,
           }),
         }
       );
@@ -482,7 +512,16 @@ export default function NFTScreen() {
       const { order_id, payment_info } = orderData.data;
       console.log('支付信息:', payment_info);
       console.log('订单ID:', order_id);
-      ToastManager.show('订单创建成功，准备支付...', 'success');
+      
+      // 显示推荐码使用提示
+      if (finalReferralCode) {
+        ToastManager.success({
+          title: '订单创建成功',
+          message: `已使用推荐码: ${finalReferralCode}`,
+        });
+      } else {
+        ToastManager.show('订单创建成功，准备支付...', 'success');
+      }
 
       // 2. 获取当前账户私钥
       const account = getAccount(currentAddress);
@@ -648,12 +687,16 @@ export default function NFTScreen() {
     setOrders([]);
     setSelectedCollection(null);
     setSelectedNFT(null);
+    setUserReferrerInfo(null); // 清理推荐人信息
 
     // 重新加载当前tab的数据
     if (!isWalletConnected) return;
 
     // Android平台延迟加载
     const reloadData = () => {
+      // 首先获取用户推荐人信息（用于购买时自动填入）
+      fetchUserReferrerInfo();
+      
       switch (activeTab) {
         case 'marketplace':
           fetchCollections();
@@ -719,6 +762,15 @@ export default function NFTScreen() {
         // 修改逻辑：所有NFT都可以点击查看详情，不限制购买状态
         console.log('点击NFT集合:', item.name, '图片URL:', item.image_url);
         setSelectedCollection(item);
+        
+        // 自动填入用户推荐码（如果有的话）
+        if (userReferrerInfo?.referral_code) {
+          setReferralCode(userReferrerInfo.referral_code);
+          console.log('自动填入推荐码:', userReferrerInfo.referral_code);
+        } else {
+          setReferralCode(''); // 清空推荐码
+        }
+        
         setPurchaseModalVisible(true);
         // 打开购买弹窗时，重置密码验证状态
         resetPasswordVerification();
@@ -1197,9 +1249,19 @@ export default function NFTScreen() {
                       ]}
                       value={referralCode}
                       onChangeText={setReferralCode}
-                      placeholder="输入推荐码"
+                      placeholder={
+                        userReferrerInfo?.referral_code 
+                          ? `已自动填入: ${userReferrerInfo.referral_code}` 
+                          : "输入推荐码"
+                      }
                       placeholderTextColor={isDark ? '#9CA3AF' : '#6B7280'}
                     />
+                    {/* 显示推荐码来源提示 */}
+                    {userReferrerInfo?.referral_code && (
+                      <ThemedText style={[styles.referralHint, { color: '#8b5cf6', fontSize: 12, marginTop: 4 }]}>
+                        💡 已自动填入您注册时使用的推荐码
+                      </ThemedText>
+                    )}
                   </View>
 
                   <View style={styles.totalContainer}>
@@ -1861,5 +1923,9 @@ const styles = StyleSheet.create({
   preorderStatusText: {
     fontSize: 16,
     fontWeight: '600',
+  },
+  referralHint: {
+    textAlign: 'center',
+    marginTop: 8,
   },
 });
