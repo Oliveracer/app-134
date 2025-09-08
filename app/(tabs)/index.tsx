@@ -338,7 +338,7 @@ export default function HomeScreen() {
 
   // 分享设置相关状态
   const [shareSettingsVisible, setShareSettingsVisible] = useState(false);
-  const [shareUrl, setShareUrl] = useState('http://153.92.209.123:7641/apk/life.apk');
+  const [shareUrl, setShareUrl] = useState('https://life.voto/apk/life.apk');
   const [shareMessage, setShareMessage] = useState('LifeChain下载链接，请复制到浏览器下载！');
   const [shareTitle, setShareTitle] = useState('分享链接');
   const [shareTypeModalVisible, setShareTypeModalVisible] = useState(false);
@@ -1290,17 +1290,17 @@ export default function HomeScreen() {
     }
   }, [searchParams.openPasswordModal]);
 
-  useEffect(() => {
-    if (!isWalletAvailable || showInvitation) return;
-    console.log('启动邀请弹窗轮询检查');
-    const timer = setInterval(async () => {
-      // 使用基于地址的检查
-      const shouldShow = await shouldShowInvitationForAddress(currentAddress);
-      console.log('轮询检查邀请弹窗:', shouldShow);
-      if (shouldShow) setShowInvitation(true);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [isWalletAvailable, showInvitation, currentAddress]);
+  // useEffect(() => {
+  //   if (!isWalletAvailable || showInvitation) return;
+  //   console.log('启动邀请弹窗轮询检查');
+  //   const timer = setInterval(async () => {
+  //     // 使用基于地址的检查
+  //     const shouldShow = await shouldShowInvitationForAddress(currentAddress);
+  //     console.log('轮询检查邀请弹窗:', shouldShow);
+  //     if (shouldShow) setShowInvitation(true);
+  //   }, 5000);
+  //   return () => clearInterval(timer);
+  // }, [isWalletAvailable, showInvitation, currentAddress]);
 
   // 获取加密货币价格
   const fetchCryptoPrices = useCallback(async () => {
