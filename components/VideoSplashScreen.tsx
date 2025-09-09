@@ -39,13 +39,38 @@ export const VideoSplashScreen: React.FC<VideoSplashScreenProps> = ({
   // 使用 expo-video 的 useVideoPlayer - 使用空视频源来避免错误
   const player = useVideoPlayer(null);
 
-  // 立即设置视频源并播放
+  // 设置视频源并等待加载完成
   useEffect(() => {
     if (player && videoSource) {
-      console.log('🎬 立即加载并播放视频...');
+      console.log('🎬 开始加载视频...');
       player.replace(videoSource);
       player.loop = false;
-      setIsVideoReady(true); // 立即设置为准备状态
+
+      // 监听视频状态
+      const checkStatus = setInterval(() => {
+        if (player.status === 'readyToPlay') {
+          console.log('✅ 视频加载完成');
+          setIsVideoReady(true);
+          clearInterval(checkStatus);
+        } else if (player.status === 'error') {
+          console.error('❌ 视频加载失败');
+          setVideoError(true);
+          clearInterval(checkStatus);
+        }
+      }, 100);
+
+      // 3秒超时保护
+      const timeout = setTimeout(() => {
+        console.warn('⏱️ 视频加载超时，直接进入app');
+        setVideoError(true);
+        clearInterval(checkStatus);
+        handleFinish();
+      }, 3000);
+
+      return () => {
+        clearInterval(checkStatus);
+        clearTimeout(timeout);
+      };
     }
   }, [player, videoSource]);
 
@@ -136,6 +161,13 @@ export const VideoSplashScreen: React.FC<VideoSplashScreenProps> = ({
 
   return (
     <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
+      
+      {/* 加载状态显示 */}
+      {!isVideoReady && !videoError && (
+        <View style={styles.loadingContainer}>
+          <ThemedText style={styles.loadingText}>正在加载...</ThemedText>
+        </View>
+      )}
 
       {/* 只在视频真正准备好且正在播放时才显示VideoView */}
       {videoSource && player && isVideoReady && !videoError && (
@@ -186,9 +218,16 @@ const styles = StyleSheet.create({
   videoContainer: {
     ...StyleSheet.absoluteFillObject,
   },
-  video: {
-    width: screenWidth,
-    height: screenHeight,
+  loadingContainer: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#000',
+  },
+  loadingText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '600',
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
