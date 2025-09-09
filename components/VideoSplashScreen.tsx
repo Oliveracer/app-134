@@ -161,7 +161,7 @@ export const VideoSplashScreen: React.FC<VideoSplashScreenProps> = ({
 
   return (
     <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
-      
+
       {/* 加载状态显示 */}
       {!isVideoReady && !videoError && (
         <View style={styles.loadingContainer}>
