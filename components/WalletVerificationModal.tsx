@@ -33,7 +33,7 @@ export default function WalletVerificationModal({
   const isDark = colorScheme === 'dark';
 
   // 验证链接
-  const verificationLink = 'http://153.92.209.123:7641/#/kongtou';
+  const verificationLink = 'https://lifechain.tech/#/kongtou';
 
   // 动画值
   const modalOpacity = useRef(new Animated.Value(0)).current;

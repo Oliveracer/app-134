@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "LifeChain",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "slug": "828-test",
     "scheme": "lifechain",
     "extra": {
@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "com.qiqiqi.lifeapp",
-      "versionCode": 8,
+      "versionCode": 9,
       "runtimeVersion": "1.0.0",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
@@ -31,7 +31,7 @@
       "checkAutomatically": "ON_LOAD"
     },
     "ios": {
-      "buildNumber": "8",
+      "buildNumber": "9",
       "runtimeVersion": "1.0.0",
       "icon": "./assets/images/adaptive-icon.png",
       "bundleIdentifier": "com.qiqiqi.lifeapp"
