@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'expo-router';
+import { View, ActivityIndicator } from 'react-native';
 import { useWallet } from '../contexts/WalletContext';
 
 interface WalletGuardProps {
@@ -26,7 +27,16 @@ export const WalletGuard: React.FC<WalletGuardProps> = ({ children }) => {
 
     // 如果正在加载，显示加载状态
     if (isLoading) {
-        return null; // 或者返回一个加载组件
+        return (
+            <View style={{
+                flex: 1,
+                justifyContent: 'center',
+                alignItems: 'center',
+                backgroundColor: '#ffffff'
+            }}>
+                <ActivityIndicator size="large" color="#8b5cf6" />
+            </View>
+        );
     }
 
     return <>{children}</>;
