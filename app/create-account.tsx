@@ -1,502 +1,197 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   StyleSheet,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Alert,
+  StatusBar,
+  Dimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SvgXml } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
-import { Card } from 'react-native-elements';
-import { useWallet } from '../contexts/WalletContext';
-import { generatePrivateKey, isValidPrivateKey, getAddressFromPrivateKey, formatPrivateKey } from '../utils/walletUtils';
-import { formatAddress } from '../utils/format';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { ThemedView } from '@/components/ThemedView';
-import { ThemedText } from '@/components/ThemedText';
-import { showToast } from '../utils/toast';
+
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+
+// 钱包SVG图标
+const WalletIcon = () => {
+  const svgCode = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="63" viewBox="0 0 64 63" fill="none">
+  <path d="M63.3861 55.8795C63.3861 56.7686 63.2366 57.5993 62.9376 58.3714C62.6386 59.1436 62.2131 59.8222 61.6611 60.4071C61.1091 60.9921 60.4651 61.4484 59.729 61.7759C58.993 62.1035 58.188 62.2673 57.314 62.2673H7.21882C6.3448 62.2673 5.51678 62.1035 4.73476 61.7759C3.95274 61.4484 3.26273 60.9921 2.66471 60.4071C2.0667 59.8222 1.59519 59.1436 1.25018 58.3714C0.90517 57.5993 0.732666 56.7686 0.732666 55.8795V20.8516C0.732666 19.0733 1.34218 17.5641 2.56121 16.3239C3.78024 15.0838 5.26377 14.4637 7.01181 14.4637H57.107C58.855 14.4637 60.3386 15.0838 61.5576 16.3239C62.7766 17.5641 63.3861 19.0733 63.3861 20.8516V30.3983H47.7228C45.9747 30.3983 44.4912 31.0066 43.2722 32.2234C42.0531 33.4401 41.4436 34.9376 41.4436 36.7159C41.4896 37.9326 41.7426 39.009 42.2026 39.9449C42.5706 40.7405 43.1802 41.4659 44.0312 42.121C44.8822 42.7762 46.1127 43.1038 47.7228 43.1038H63.3861V55.8795ZM54.0019 11.2347H22.6752C25.1592 9.92437 27.5053 8.66084 29.7133 7.4441C31.6454 6.41456 33.5544 5.38502 35.4405 4.35547C37.3265 3.32593 38.7986 2.53037 39.8566 1.9688C41.4666 1.07965 42.9042 0.670174 44.1692 0.74037C45.4342 0.810567 46.5037 1.03285 47.3778 1.40723C48.3898 1.92201 49.2638 2.60057 49.9998 3.44292L54.0019 11.2347ZM44.6177 36.7159C44.6177 35.8268 44.9167 35.078 45.5147 34.4696C46.1127 33.8613 46.8487 33.5571 47.7228 33.5571C48.5968 33.5571 49.3328 33.8613 49.9308 34.4696C50.5288 35.078 50.8278 35.8268 50.8278 36.7159C50.8278 37.6051 50.5288 38.3655 49.9308 38.9973C49.3328 39.6291 48.5968 39.9449 47.7228 39.9449C46.8487 39.9449 46.1127 39.6291 45.5147 38.9973C44.9167 38.3655 44.6177 37.6051 44.6177 36.7159Z" fill="url(#paint0_linear_211_650)"/>
+  <defs>
+    <linearGradient id="paint0_linear_211_650" x1="32.0594" y1="0.732666" x2="32.0594" y2="62.2673" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8DF277"/>
+      <stop offset="1" stop-color="#18AD53"/>
+    </linearGradient>
+  </defs>
+</svg>`;
+
+  return <SvgXml xml={svgCode} width={120} height={120} />;
+};
 
 export default function CreateAccountScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
-  const { addAccount, accounts, setCurrentAddress, setWalletMode } = useWallet();
 
-  // 生成默认账户名称
-  const getDefaultAccountName = () => {
-    const internalWalletCount = accounts.length + 1;
-    return `内部钱包${internalWalletCount}`;
+  const handleCreateMnemonicWallet = () => {
+    router.push('/create-mnemonic');
   };
 
-  const [accountName, setAccountName] = useState(getDefaultAccountName());
-  const [privateKey, setPrivateKey] = useState('');
-  const [generatedAddress, setGeneratedAddress] = useState('');
-  const [isGenerating, setIsGenerating] = useState(false);
-
-  const handleGeneratePrivateKey = async () => {
-    setIsGenerating(true);
-    try {
-      const newPrivateKey = await generatePrivateKey();
-      const address = getAddressFromPrivateKey(newPrivateKey);
-
-      setPrivateKey(newPrivateKey);
-      setGeneratedAddress(address);
-      showToast('success', '私钥生成成功');
-    } catch (error) {
-      showToast('error', '生成私钥失败');
-    } finally {
-      setIsGenerating(false);
-    }
+  const handleCreatePrivateKeyWallet = () => {
+    router.push('/create-wallet');
   };
 
-  const handlePrivateKeyChange = (text: string) => {
-    setPrivateKey(text);
-
-    // 实时验证并显示地址
-    if (text) {
-      try {
-        const formattedKey = formatPrivateKey(text);
-        if (isValidPrivateKey(formattedKey)) {
-          const address = getAddressFromPrivateKey(formattedKey);
-          setGeneratedAddress(address);
-        } else {
-          setGeneratedAddress('');
-        }
-      } catch {
-        setGeneratedAddress('');
-      }
-    } else {
-      setGeneratedAddress('');
-    }
-  };
-
-  const handleCreateAccount = async () => {
-    if (!accountName.trim()) {
-      showToast('error', '请输入账户名称');
-      return;
-    }
-
-    if (!privateKey) {
-      showToast('error', '请输入或生成私钥');
-      return;
-    }
-
-    try {
-      const formattedKey = formatPrivateKey(privateKey);
-      if (!isValidPrivateKey(formattedKey)) {
-        showToast('error', '私钥格式无效');
-        return;
-      }
-
-      const address = getAddressFromPrivateKey(formattedKey);
-
-      await addAccount({
-        address,
-        name: accountName.trim(),
-        privateKey: formattedKey,
-        createdAt: Date.now(),
-      });
-
-      // 设置新创建的账户为当前账户
-      await setCurrentAddress(address);
-      await setWalletMode('internal');
-
-      showToast('success', '账户创建成功');
-      // 返回到首页
-      router.push('/(tabs)/index');
-      // 清空导航栈，确保不能返回
-      setTimeout(() => {
-        router.dismissAll();
-      }, 100);
-    } catch (error) {
-      if (error instanceof Error && error.message === '该地址已存在') {
-        showToast('error', '该地址已存在，请使用其他私钥');
-      } else {
-        showToast('error', '创建账户失败');
-      }
-    }
+  const handleImportWallet = () => {
+    router.push('/import-wallet');
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
+
+      {/* 顶部渐变背景 */}
       <LinearGradient
-        colors={isDark ? ['#2d1b69', '#5b21b6', '#7c3aed'] : ['#ffffff', '#ffffff', '#ffffff']}
-        style={styles.header}
-      >
-        <View style={styles.headerContent}>
+        colors={['#F0FDF4', '#FFFFFF']}
+        style={styles.gradientBackground}
+      />
+
+      {/* 主要内容区域 */}
+      <View style={styles.content}>
+        {/* 钱包图标 */}
+        <View style={styles.iconContainer}>
+          <WalletIcon />
+        </View>
+
+        {/* 标题和副标题 */}
+        <View style={styles.textContainer}>
+          <Text style={styles.title}>创建钱包</Text>
+          <Text style={styles.subtitle}>选择创建方式，安全便捷</Text>
+        </View>
+
+        {/* 底部按钮区域 */}
+        <View style={styles.buttonContainer}>
           <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
+            style={styles.createButton}
+            onPress={handleCreateMnemonicWallet}
+            activeOpacity={0.8}
           >
-            <Ionicons name="arrow-back" size={24} color="white" />
+            <Text style={styles.createButtonText}>助记词创建</Text>
           </TouchableOpacity>
-          <View style={styles.headerTextContainer}>
-            <Text style={styles.title}>创建账户</Text>
-          </View>
+
+          <TouchableOpacity
+            style={styles.createButton}
+            onPress={handleCreatePrivateKeyWallet}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.createButtonText}>私钥创建</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.importButton}
+            onPress={handleImportWallet}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.importButtonText}>导入已有钱包</Text>
+          </TouchableOpacity>
         </View>
-        <View style={styles.headerDecoration}>
-          <Ionicons name="shield-checkmark" size={60} color="rgba(255,255,255,0.2)" />
-        </View>
-      </LinearGradient>
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-      >
-        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-          {/* 账户名称卡片 */}
-          <Card containerStyle={[styles.card, { backgroundColor: isDark ? '#1a1a2e' : '#fff' }]}>
-            <View style={styles.cardHeader}>
-              <Ionicons name="person-circle" size={20} color="#8b5cf6" />
-              <ThemedText style={styles.cardTitle}>账户名称</ThemedText>
-            </View>
-            <View style={styles.inputGroup}>
-              <TextInput
-                style={[styles.input, {
-                  backgroundColor: isDark ? '#0f0f23' : '#f7fafc',
-                  color: isDark ? '#fff' : '#000',
-                  borderColor: isDark ? '#2d3748' : '#e2e8f0',
-                }]}
-                placeholder="输入账户名称"
-                placeholderTextColor={isDark ? '#4a5568' : '#a0aec0'}
-                value={accountName}
-                onChangeText={setAccountName}
-              />
-            </View>
-          </Card>
-
-          {/* 私钥管理卡片 */}
-          <Card containerStyle={[styles.card, { backgroundColor: isDark ? '#1a1a2e' : '#fff' }]}>
-            <View style={styles.cardHeader}>
-              <Ionicons name="key" size={20} color="#8b5cf6" />
-              <ThemedText style={styles.cardTitle}>私钥管理</ThemedText>
-            </View>
-
-            <View style={styles.importSection}>
-              <View style={styles.privateKeyInputRow}>
-                <ThemedText style={styles.label}>输入私钥</ThemedText>
-                <TouchableOpacity
-                  style={styles.diceButton}
-                  onPress={handleGeneratePrivateKey}
-                  disabled={isGenerating}
-                >
-                  <Ionicons
-                    name={isGenerating ? "hourglass" : "dice"}
-                    size={20}
-                    color={isGenerating ? '#718096' : '#8b5cf6'}
-                  />
-                </TouchableOpacity>
-              </View>
-              <View style={[styles.textAreaContainer, { borderColor: isDark ? '#2d3748' : '#e2e8f0' }]}>
-                <TextInput
-                  style={[styles.textArea, {
-                    backgroundColor: isDark ? '#0f0f23' : '#f7fafc',
-                    color: isDark ? '#fff' : '#000',
-                  }]}
-                  placeholder="输入或粘贴您的私钥 (0x开头的64位十六进制字符)"
-                  placeholderTextColor={isDark ? '#4a5568' : '#a0aec0'}
-                  value={privateKey}
-                  onChangeText={handlePrivateKeyChange}
-                  multiline
-                  numberOfLines={3}
-                  textAlignVertical="top"
-                />
-              </View>
-            </View>
-
-            {generatedAddress && (
-              <View style={[styles.addressDisplay, { backgroundColor: isDark ? '#1a1a2e' : '#f0fdf4' }]}>
-                <View style={styles.addressHeader}>
-                  <Ionicons name="checkmark-circle" size={20} color="#48BB78" />
-                  <ThemedText style={styles.addressLabel}>钱包地址</ThemedText>
-                </View>
-                <Text style={[styles.addressText, { color: isDark ? '#48BB78' : '#38A169' }]}>
-                  {generatedAddress}
-                </Text>
-              </View>
-            )}
-          </Card>
-
-          {/* 底部按钮 */}
-          <View style={styles.bottomSection}>
-            <TouchableOpacity
-              style={[styles.createAccountButton, !generatedAddress && styles.disabledButton]}
-              onPress={handleCreateAccount}
-              disabled={!generatedAddress}
-            >
-              <LinearGradient
-                colors={generatedAddress ? ['#8b5cf6', '#6b21a8'] : ['#4a5568', '#2d3748']}
-                style={styles.createAccountButtonGradient}
-              >
-                <Ionicons
-                  name={generatedAddress ? "checkmark-circle" : "close-circle"}
-                  size={28}
-                  color="white"
-                />
-                <Text style={styles.createAccountButtonText}>
-                  {generatedAddress ? '创建账户' : '请先生成或输入私钥'}
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
-
-            {generatedAddress && (
-              <Text style={[styles.bottomHint, { color: isDark ? '#718096' : '#a0aec0' }]}>
-                点击上方按钮完成账户创建
-              </Text>
-            )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </ThemedView>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#FFFFFF',
   },
-  header: {
-    paddingTop: 60,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  headerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    zIndex: 1,
-  },
-  backButton: {
-    marginRight: 16,
-  },
-  headerTextContainer: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: 'white',
-  },
-  headerDecoration: {
+  gradientBackground: {
     position: 'absolute',
-    right: 20,
-    bottom: -10,
-    opacity: 0.3,
-  },
-  keyboardView: {
-    flex: 1,
+    top: 0,
+    left: 0,
+    right: 0,
+    height: screenHeight * 0.3,
+    zIndex: 0,
   },
   content: {
     flex: 1,
-    padding: 20,
-  },
-  card: {
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 5,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(139, 92, 246, 0.1)',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginLeft: 10,
-  },
-  inputGroup: {
-    marginBottom: 8,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 10,
-    color: '#8b5cf6',
-  },
-  input: {
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    borderWidth: 1,
-    fontWeight: '500',
-  },
-  inputHint: {
-    fontSize: 12,
-    marginTop: 6,
-    marginLeft: 4,
-  },
-  textAreaContainer: {
-    borderWidth: 1,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  textArea: {
-    padding: 16,
-    fontSize: 14,
-    minHeight: 100,
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-  },
-  importSection: {
-    marginTop: 10,
-  },
-  privateKeyInputRow: {
-    flexDirection: 'row',
+    paddingHorizontal: 24,
+    paddingTop: 60,
+    paddingBottom: 40,
     justifyContent: 'space-between',
+    zIndex: 1,
+  },
+  iconContainer: {
     alignItems: 'center',
-    marginBottom: 10,
+    marginTop: 60,
+    marginBottom: 40,
   },
-  diceButton: {
-    padding: 8,
-    borderRadius: 8,
-  },
-  modeSelector: {
-    flexDirection: 'row',
-    marginBottom: 24,
-    backgroundColor: 'rgba(139, 92, 246, 0.08)',
-    borderRadius: 12,
-    padding: 4,
-  },
-  modeButton: {
-    flex: 1,
-    flexDirection: 'row',
-    paddingVertical: 12,
+  textContainer: {
     alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 10,
-    gap: 6,
+    marginBottom: 60,
   },
-  activeModeButton: {
-    backgroundColor: '#8b5cf6',
-    shadowColor: '#8b5cf6',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#1F2937',
+    textAlign: 'center',
+    marginBottom: 12,
+    letterSpacing: 0.5,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 24,
+    letterSpacing: 0.3,
+  },
+  buttonContainer: {
+    paddingBottom: 20,
+  },
+  createButton: {
+    backgroundColor: '#1F2937',
+    borderRadius: 25,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    marginBottom: 12,
+    shadowColor: '#1F2937',
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
     elevation: 3,
   },
-  modeButtonText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#8b5cf6',
-  },
-  activeModeButtonText: {
-    color: 'white',
-  },
-  generateSection: {
-    alignItems: 'center',
-  },
-  generateButton: {
-    width: '100%',
-    marginBottom: 20,
-  },
-  generateButtonGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 16,
-    borderRadius: 12,
-    gap: 10,
-  },
-  generateButtonText: {
-    color: 'white',
+  createButtonText: {
+    color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '700',
-  },
-  privateKeyDisplay: {
-    width: '100%',
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(139, 92, 246, 0.2)',
-  },
-  privateKeyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-    gap: 6,
-  },
-  privateKeyLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#8b5cf6',
-  },
-  privateKeyText: {
-    fontSize: 13,
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-    lineHeight: 20,
-    wordBreak: 'break-all',
-  },
-  securityWarning: {
-    fontSize: 12,
     fontWeight: '600',
-    marginTop: 12,
     textAlign: 'center',
+    letterSpacing: 0.3,
   },
-  addressDisplay: {
-    marginTop: 20,
-    padding: 16,
-    borderRadius: 12,
+  importButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 25,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
     borderWidth: 1,
-    borderColor: 'rgba(72, 187, 120, 0.3)',
-    minHeight: 80,
+    borderColor: '#E5E7EB',
+    shadowColor: '#000000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
   },
-  addressHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-    gap: 6,
-  },
-  addressLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#48BB78',
-  },
-  addressText: {
-    fontSize: 14,
+  importButtonText: {
+    color: '#1F2937',
+    fontSize: 16,
     fontWeight: '600',
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-    lineHeight: 20,
-  },
-  bottomSection: {
-    marginTop: 20,
-    marginBottom: 40,
-    alignItems: 'center',
-  },
-  createAccountButton: {
-    width: '100%',
-  },
-  disabledButton: {
-    opacity: 0.6,
-  },
-  createAccountButtonGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 18,
-    borderRadius: 16,
-    gap: 10,
-  },
-  createAccountButtonText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  bottomHint: {
-    fontSize: 13,
-    marginTop: 12,
     textAlign: 'center',
+    letterSpacing: 0.3,
   },
 });

@@ -10,14 +10,14 @@ interface ContactsPageProps {
   onGroupPress: (group: any) => void;
 }
 
-export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGroupPress }) => {
+const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGroupPress }) => {
   const [friends, setFriends] = useState([]);
   const [groups, setGroups] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showGroups, setShowGroups] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  
+
   const { user, token, isAuthenticated } = useAppStore();
 
   // 模拟群聊数据
@@ -38,7 +38,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
   // 加载好友列表
   const loadFriends = async () => {
     if (!isAuthenticated || !token || !user?.id) return;
-    
+
     try {
       const response = await fetch(`https://lifechat.life/api/user/all-friends?userId=${user.id}`, {
         headers: {
@@ -46,7 +46,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
           'Content-Type': 'application/json'
         }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setFriends(data);
@@ -54,14 +54,14 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
     } catch (error) {
       console.error('加载好友失败:', error);
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
   };
 
   // 加载通知列表
   const loadNotifications = async () => {
     if (!isAuthenticated || !token || !user?.id) return;
-    
+
     try {
       const response = await fetch(`https://lifechat.life/api/user/friend-requests?user_id=${user.id}`, {
         headers: {
@@ -69,7 +69,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
           'Content-Type': 'application/json'
         }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setNotifications(data);
@@ -77,44 +77,44 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
     } catch (error) {
       console.error('加载通知失败:', error);
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
   };
 
   // 处理好友申请
   const handleFriendRequest = async (requestId: number, action: 'accept' | 'reject') => {
     if (!isAuthenticated || !token) return;
-    
+
     try {
-        setLoading(true);
-        const response = await fetch('https://lifechat.life/api/user/handle-friend-request', {
-            method: 'POST',
-            headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ request_id: requestId, action })
-        });
-        
-        if (response.ok) {
-            Alert.alert('操作成功', action === 'accept' ? '已同意好友申请' : '已拒绝好友申请');
-            loadNotifications(); // 重新加载通知
-            if (action === 'accept') {
-            loadFriends(); // 重新加载好友列表
-            }
+      setLoading(true);
+      const response = await fetch('https://lifechat.life/api/user/handle-friend-request', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ request_id: requestId, action })
+      });
+
+      if (response.ok) {
+        Alert.alert('操作成功', action === 'accept' ? '已同意好友申请' : '已拒绝好友申请');
+        loadNotifications(); // 重新加载通知
+        if (action === 'accept') {
+          loadFriends(); // 重新加载好友列表
         }
+      }
     } catch (error) {
       console.error('处理好友申请失败:', error);
       Alert.alert('操作失败', '网络错误，请重试');
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
   };
 
   // 修复加载群聊函数
   const loadGroups = async () => {
     if (!isAuthenticated || !token || !user?.id) return;
-    
+
     try {
       setLoading(true);
       const response = await fetch(`https://lifechat.life/api/chat/list?userId=${user.id}`, {
@@ -123,11 +123,11 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
           'Content-Type': 'application/json'
         }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         console.log('获取到聊天列表:', data);
-        
+
         // 修复：使用 is_group 字段过滤群聊
         const groupChats = data.filter((chat: any) => chat.is_group === 1);
         console.log('过滤后的群聊列表:', groupChats);
@@ -141,7 +141,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
       setLoading(false);
     }
   };
-  
+
 
   useEffect(() => {
     loadFriends();
@@ -152,18 +152,18 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
   // 按拼音首字母分组好友
   const groupFriendsByPinyin = () => {
     const groups: { [key: string]: any[] } = {};
-    
+
     friends.forEach((friend: any) => {
       const name = friend.nickname || friend.username || '未知';
       const firstChar = name.charAt(0).toUpperCase();
       const pinyin = getPinyinFirstChar(firstChar);
-      
+
       if (!groups[pinyin]) {
         groups[pinyin] = [];
       }
       groups[pinyin].push(friend);
     });
-    
+
     // 按拼音排序
     return Object.keys(groups).sort().map(key => ({
       letter: key,
@@ -183,11 +183,11 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
       '期': 'Q', '然': 'R', '撒': 'S', '塌': 'T', '乌': 'U', '蛙': 'V', '哇': 'W', '夕': 'X',
       '丫': 'Y', '咋': 'Z'
     };
-    
+
     if (/[A-Za-z]/.test(char)) {
       return char.toUpperCase();
     }
-    
+
     return pinyinMap[char] || char.toUpperCase();
   };
 
@@ -199,7 +199,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
       // 检查是否是SVG格式
       if (avatarUrl.includes('svg')) {
         return (
-          <SvgUri 
+          <SvgUri
             uri={avatarUrl}
             width={size}
             height={size}
@@ -212,8 +212,8 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
       } else {
         // 普通图片格式
         return (
-          <Image 
-            source={{ uri: avatarUrl }} 
+          <Image
+            source={{ uri: avatarUrl }}
             style={styles.avatarImage}
             onError={(error) => {
               console.error('头像加载失败:', error);
@@ -225,7 +225,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
         );
       }
     }
-    
+
     // 没有头像时显示默认图标
     return <Ionicons name={fallbackIcon} size={size * 0.48} color="#8b5cf6" />;
   };
@@ -240,12 +240,12 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
         <Text style={styles.pageTitle}>群聊</Text>
         <View style={{ width: 24 }} />
       </View>
-      
+
       <ScrollView style={styles.content}>
         {groups.length > 0 ? (
           groups.map((group: any) => (
-            <TouchableOpacity 
-              key={group.id} 
+            <TouchableOpacity
+              key={group.id}
               style={styles.contactItem}
               onPress={() => {
                 Alert.alert(
@@ -290,7 +290,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
         <Text style={styles.pageTitle}>通知</Text>
         <View style={{ width: 24 }} />
       </View>
-      
+
       <ScrollView style={styles.content}>
         {notifications.length > 0 ? (
           notifications.map((notification: any) => (
@@ -308,13 +308,13 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
                 </Text>
               </View>
               <View style={styles.notificationActions}>
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={[styles.actionButton, styles.acceptButton]}
                   onPress={() => handleFriendRequest(notification.id, 'accept')}
                 >
                   <Text style={styles.acceptButtonText}>同意</Text>
                 </TouchableOpacity>
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={[styles.actionButton, styles.rejectButton]}
                   onPress={() => handleFriendRequest(notification.id, 'reject')}
                 >
@@ -339,11 +339,11 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
       <View style={styles.pageHeader}>
         <Text style={styles.pageTitle}>通讯录</Text>
       </View>
-      
+
       <ScrollView style={styles.content}>
         {/* 功能区域 */}
         <View style={styles.functionSection}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.functionItem}
             onPress={() => setShowGroups(true)}
           >
@@ -352,8 +352,8 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
             </View>
             <Text style={styles.functionText}>群聊 ({groups.length})</Text>
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={styles.functionItem}
             onPress={() => setShowNotifications(true)}
           >
@@ -370,8 +370,8 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
             <View key={group.letter} style={styles.section}>
               <Text style={styles.sectionTitle}>{group.letter}</Text>
               {group.friends.map((friend: any) => (
-                <TouchableOpacity 
-                  key={friend.id} 
+                <TouchableOpacity
+                  key={friend.id}
                   style={styles.contactItem}
                   onPress={() => {
                     Alert.alert(
@@ -407,7 +407,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({ onContactPress, onGr
   if (showGroups) {
     return renderGroups();
   }
-  
+
   if (showNotifications) {
     return renderNotifications();
   }
@@ -595,3 +595,5 @@ const styles = StyleSheet.create({
     color: '#ccc',
   },
 });
+
+export default ContactsPage;

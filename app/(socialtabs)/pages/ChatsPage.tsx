@@ -22,7 +22,7 @@ interface ChatsPageProps {
   onChatPress: (chat: ChatListItem) => void;
 }
 
-export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
+const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
   const [chatList, setChatList] = useState<ChatListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const { user, token, isAuthenticated } = useAppStore();
@@ -63,7 +63,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
   const renderHeader = () => (
     <View style={styles.pageHeader}>
       <Text style={styles.pageTitle}>聊天</Text>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.addButton}
         onPress={handleShowAddMenu}
       >
@@ -81,17 +81,17 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
       });
       return;
     }
-    
+
     console.log('🔍 开始搜索用户，关键词:', searchKeyword.trim());
-    
+
     try {
       setSearching(true);
       const { searchUser } = useAppStore.getState();
       const results = await searchUser(searchKeyword.trim());
-      
+
       console.log('✅ 搜索结果:', results);
       setSearchResults(results);
-      
+
       if (results.length === 0) {
         ToastManager.info({
           title: '未找到用户',
@@ -119,27 +119,27 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
     try {
       setSendingRequest(userId);
       console.log('📤 开始发送好友申请给用户:', userId);
-      
+
       const { sendFriendRequest } = useAppStore.getState();
       await sendFriendRequest(userId);
-      
+
       console.log('✅ 好友申请发送成功');
-      
+
       ToastManager.success({
         title: '申请已发送',
         message: '好友申请已发送，等待对方同意'
       });
-      
+
       // 从搜索结果中移除已发送申请的用户
       setSearchResults(prev => prev.filter(user => user.id !== userId));
-      
+
       // 或者更新用户状态为"已发送"
-      setSearchResults(prev => prev.map(user => 
-        user.id === userId 
+      setSearchResults(prev => prev.map(user =>
+        user.id === userId
           ? { ...user, is_applied: 1 }
           : user
       ));
-      
+
     } catch (error) {
       console.error('❌ 发送好友申请失败:', error);
       ToastManager.error({
@@ -168,13 +168,13 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
     try {
       const { token, user } = useAppStore.getState();
       if (!token || !user?.id) return;
-      
+
       const response = await fetch(`https://lifechat.life/api/user/all-friends?userId=${user.id}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setFriendsList(data);
@@ -192,13 +192,13 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
       animationType="fade"
       onRequestClose={() => setShowAddMenu(false)}
     >
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.menuOverlay}
         activeOpacity={1}
         onPress={() => setShowAddMenu(false)}
       >
         <View style={styles.menuContainer}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.menuItem}
             onPress={() => {
               setShowAddMenu(false);
@@ -211,8 +211,8 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
             <Text style={styles.menuText}>新增好友</Text>
             <Ionicons name="chevron-forward" size={20} color="#ccc" />
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={styles.menuItem}
             onPress={() => {
               setShowAddMenu(false);
@@ -227,7 +227,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
           </TouchableOpacity>
 
           {/* 新增：扫码进群选项 */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.menuItem}
             onPress={() => {
               setShowAddMenu(false);
@@ -252,12 +252,12 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
       '请选择获取二维码的方式',
       [
         { text: '取消', style: 'cancel' },
-        { 
-          text: '拍照扫描', 
+        {
+          text: '拍照扫描',
           onPress: () => scanQRCodeWithCamera()
         },
-        { 
-          text: '从相册选择', 
+        {
+          text: '从相册选择',
           onPress: () => selectQRCodeFromGallery()
         }
       ]
@@ -269,7 +269,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
     try {
       // 请求相机权限
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      
+
       if (status !== 'granted') {
         ToastManager.error({
           title: '权限不足',
@@ -288,7 +288,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
 
       if (!result.canceled && result.assets && result.assets[0]) {
         const imageUri = result.assets[0].uri;
-        
+
         // 拍照完成后直接处理二维码识别
         await processQRCodeImage(imageUri);
       }
@@ -306,7 +306,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
     try {
       // 请求图片库权限
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      
+
       if (status !== 'granted') {
         ToastManager.error({
           title: '权限不足',
@@ -325,7 +325,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
 
       if (!result.canceled && result.assets && result.assets[0]) {
         const imageUri = result.assets[0].uri;
-        
+
         // 选择完成后直接处理二维码识别
         await processQRCodeImage(imageUri);
       }
@@ -342,7 +342,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
   const processQRCodeImage = async (imageUri: string) => {
     try {
       console.log(' 开始处理二维码图片:', imageUri);
-      
+
       // 显示处理中的提示
       ToastManager.info({
         title: '正在处理',
@@ -357,7 +357,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
         type: 'image/jpeg',
         name: `qr_code_${Date.now()}.jpg`,
       } as any);
-      
+
       const uploadResponse = await fetch('https://lifechat.life/api/upload', {
         method: 'POST',
         headers: {
@@ -382,7 +382,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
       // 第二步：调用后端API进行二维码识别
       console.log('🔍 第二步：调用二维码识别API...');
       console.log('📡 请求参数:', { qrcodeUrl: ipfsUrl });
-      
+
       const qrCodeResponse = await fetch('https://lifechat.life/api/qrcode/parse', {
         method: 'POST',
         headers: {
@@ -409,12 +409,12 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
         // 解析二维码内容
         const qrContent = qrResult.parsedContent;
         console.log('🎯 解析到的二维码内容:', qrContent);
-        
+
         try {
           // 尝试解析JSON格式的二维码数据
           const qrData = JSON.parse(qrContent);
           console.log('✅ 二维码JSON解析成功:', qrData);
-          
+
           if (qrData.type === 'group_join') {
             // 显示识别结果
             Alert.alert(
@@ -422,8 +422,8 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
               `群聊名称: ${qrData.chatName}\n群聊ID: ${qrData.chatId}\n是否要加入该群聊？`,
               [
                 { text: '取消', style: 'cancel' },
-                { 
-                  text: '加入群聊', 
+                {
+                  text: '加入群聊',
                   onPress: () => {
                     // 调用实际的加入群聊API
                     handleJoinGroupFromQR(qrData);
@@ -449,7 +449,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
         console.error('❌ 二维码识别失败，响应数据:', qrResult);
         throw new Error('二维码识别失败');
       }
-      
+
     } catch (error) {
       console.error('❌ 二维码识别失败:', error);
       ToastManager.error({
@@ -491,7 +491,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
 
       if (response.ok) {
         const result = await response.json();
-        
+
         ToastManager.success({
           title: '加入成功',
           message: `已成功加入群聊: ${qrData.chatName}`,
@@ -499,12 +499,12 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
 
         // 刷新聊天列表
         await loadChatList();
-        
+
       } else {
         const errorData = await response.json();
         throw new Error(errorData.error || '加入群聊失败');
       }
-      
+
     } catch (error) {
       console.error('加入群聊失败:', error);
       ToastManager.error({
@@ -529,7 +529,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
           <Text style={styles.modalTitle}>新增好友</Text>
           <View style={{ width: 24 }} />
         </View>
-        
+
         <ScrollView style={styles.modalContent}>
           {/* 搜索好友 */}
           <View style={styles.searchSection}>
@@ -545,7 +545,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                 onSubmitEditing={handleSearchUser}
               />
             </View>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.searchButton, searching && styles.searchButtonDisabled]}
               onPress={handleSearchUser}
               disabled={searching}
@@ -555,7 +555,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
               </Text>
             </TouchableOpacity>
           </View>
-          
+
           {/* 搜索结果 */}
           {searchResults.length > 0 && (
             <View style={styles.searchResultsSection}>
@@ -565,8 +565,8 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                   <View key={user.id} style={styles.searchResultItem}>
                     <View style={styles.userAvatar}>
                       {user.avatar ? (
-                        <Image 
-                          source={{ uri: user.avatar }} 
+                        <Image
+                          source={{ uri: user.avatar }}
                           style={styles.userAvatarImage}
                         />
                       ) : (
@@ -594,7 +594,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                           <Text style={styles.requestSentText}>已发送</Text>
                         </View>
                       ) : (
-                        <TouchableOpacity 
+                        <TouchableOpacity
                           style={[styles.addFriendButton, sendingRequest === user.id && styles.addFriendButtonDisabled]}
                           onPress={() => handleSendFriendRequest(user.id)}
                           disabled={sendingRequest === user.id}
@@ -610,7 +610,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
               </View>
             </View>
           )}
-          
+
           {/* 搜索提示 */}
           {searchKeyword && searchResults.length === 0 && !searching && (
             <View style={styles.noResultsContainer}>
@@ -637,7 +637,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
             <Ionicons name="close" size={24} color="#333" />
           </TouchableOpacity>
           <Text style={styles.modalTitle}>新建群聊</Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.createButton, creatingGroup && styles.createButtonDisabled]}
             onPress={handleCreateGroup}
             disabled={creatingGroup}
@@ -647,7 +647,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
             </Text>
           </TouchableOpacity>
         </View>
-        
+
         <ScrollView style={styles.modalContent}>
           {/* 群聊信息 */}
           <View style={styles.groupInfoSection}>
@@ -657,7 +657,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
               </TouchableOpacity>
               <Text style={styles.changeAvatarText}>点击设置群头像</Text>
             </View>
-            
+
             <View style={styles.groupNameSection}>
               <Text style={styles.inputLabel}>群聊名称 *</Text>
               <TextInput
@@ -670,7 +670,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
               />
             </View>
           </View>
-          
+
           {/* 选择好友 */}
           <View style={styles.selectFriendsSection}>
             <View style={styles.sectionHeader}>
@@ -679,12 +679,12 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                 已选择: {String(selectedFriends.length)}人
               </Text>
             </View>
-            
+
             <View style={styles.friendsList}>
               {friendsList.length > 0 ? (
                 friendsList.map((friend) => (
-                  <TouchableOpacity 
-                    key={friend.id} 
+                  <TouchableOpacity
+                    key={friend.id}
                     style={[
                       styles.friendItem,
                       selectedFriends.includes(friend.id) && styles.friendItemSelected
@@ -693,8 +693,8 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                   >
                     <View style={styles.friendAvatar}>
                       {friend.avatar ? (
-                        <Image 
-                          source={{ uri: friend.avatar }} 
+                        <Image
+                          source={{ uri: friend.avatar }}
                           style={styles.friendAvatarImage}
                         />
                       ) : (
@@ -735,10 +735,10 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
   // 修改 loadChatList 函数，确保即使没有好友也能显示添加功能
   const loadChatList = async () => {
     if (!isAuthenticated || !token || !user?.id) return;
-    
+
     try {
       setLoading(true);
-      
+
       // 1. 获取好友列表（作为私聊显示）
       const friendsResponse = await fetch(`https://lifechat.life/api/user/all-friends?userId=${user.id}`, {
         headers: {
@@ -746,12 +746,12 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
           'Content-Type': 'application/json'
         }
       });
-      
+
       let privateChats: any[] = [];
       if (friendsResponse.ok) {
         const friendsData = await friendsResponse.json();
         console.log('获取到好友列表:', friendsData);
-        
+
         // 将好友转换为私聊项，并获取最新消息
         for (const friend of friendsData) {
           try {
@@ -762,16 +762,16 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                 'Content-Type': 'application/json'
               }
             });
-            
+
             let lastMessage = '点击开始聊天';
             let lastMessageTime = friend.friend_since || new Date().toISOString();
             let lastSenderName = friend.nickname || friend.username;
-            
+
             if (messageResponse.ok) {
               const messages = await messageResponse.json();
               if (messages.length > 0) {
                 // 按时间排序，获取最新消息
-                const sortedMessages = messages.sort((a: any, b: any) => 
+                const sortedMessages = messages.sort((a: any, b: any) =>
                   new Date(b.time).getTime() - new Date(a.time).getTime()
                 );
                 const latestMessage = sortedMessages[0];
@@ -780,7 +780,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                 lastSenderName = latestMessage.nickname || '未知用户';
               }
             }
-            
+
             privateChats.push({
               id: `private_${friend.id}`,
               name: friend.nickname || friend.username || '未知用户',
@@ -807,7 +807,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
           }
         }
       }
-      
+
       // 2. 获取群聊列表
       const chatResponse = await fetch(`https://lifechat.life/api/chat/list?userId=${user.id}`, {
         headers: {
@@ -815,12 +815,12 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
           'Content-Type': 'application/json'
         }
       });
-      
+
       let groupChats: any[] = [];
       if (chatResponse.ok) {
         const chatData = await chatResponse.json();
         console.log('获取到群聊列表:', chatData);
-        
+
         // 过滤出群聊并转换为正确格式
         groupChats = chatData
           .filter((chat: any) => chat.is_group === 1)
@@ -835,17 +835,17 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
             lastSenderName: '群聊'
           }));
       }
-      
+
       // 3. 合并并排序所有聊天
       const allChats = [...privateChats, ...groupChats];
       const sortedChats = allChats.sort((a, b) => {
         if (!a.time || !b.time) return 0;
         return new Date(b.time).getTime() - new Date(a.time).getTime();
       });
-      
+
       console.log('最终聊天列表:', sortedChats);
       setChatList(sortedChats);
-      
+
     } catch (error) {
       console.error('加载聊天列表失败:', error);
       Alert.alert('错误', '网络请求失败');
@@ -857,19 +857,19 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
   // 优化时间格式化函数
   const formatTime = (timeString: string | null) => {
     if (!timeString) return '';
-    
+
     const date = new Date(timeString);
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    
+
     if (diffMins < 1) return '刚刚';
     if (diffMins < 60) return `${diffMins}分钟前`;
     if (diffHours < 24) return `${diffHours}小时前`;
     if (diffDays < 7) return `${diffDays}天前`;
-    
+
     return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' });
   };
 
@@ -908,7 +908,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
       });
       return;
     }
-    
+
     if (selectedFriends.length === 0) {
       ToastManager.error({
         title: '请选择群成员',
@@ -916,32 +916,32 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
       });
       return;
     }
-    
+
     try {
       setCreatingGroup(true);
       const { createGroupChat } = useAppStore.getState();
-      
+
       const groupData = {
         name: groupFormData.name.trim(),
         description: groupFormData.description.trim(),
         avatar: groupFormData.avatar,
         memberIds: selectedFriends
       };
-      
+
       const chatId = await createGroupChat(groupData);
-      
+
       ToastManager.success({
         title: '创建成功',
         message: '群聊已创建成功！'
       });
-      
+
       // 重置表单
       setGroupFormData({ name: '', description: '', avatar: '' });
       setSelectedFriends([]);
-      
+
       // 关闭模态框
       setShowCreateGroupModal(false);
-      
+
       // 可以跳转到新创建的群聊
       // 这里需要调用父组件的回调来显示群聊
       if (onChatPress) {
@@ -956,7 +956,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
           lastSenderName: '群聊'
         });
       }
-      
+
     } catch (error) {
       console.error('创建群聊失败:', error);
       ToastManager.error({
@@ -1021,16 +1021,16 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
     if (isAuthenticated && token && user?.id) {
       // 初始加载
       loadChatList();
-      
+
       // 每30秒刷新一次聊天列表
       // const interval = setInterval(loadChatList, 30000);
-      
+
       // return () => clearInterval(interval);
     } else {
       // 如果没有登录，显示测试数据
       setChatList(getTestChats());
     }
-  }, [user?.id, token, isAuthenticated,showCreateGroupModal]);
+  }, [user?.id, token, isAuthenticated, showCreateGroupModal]);
 
   if (loading) {
     return (
@@ -1045,23 +1045,23 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
     return (
       <View style={styles.container}>
         {/* 确保加号按钮始终显示 */}
-        {renderHeader()} 
+        {renderHeader()}
         <View style={styles.emptyContainer}>
           <Ionicons name="chatbubbles-outline" size={64} color="#ccc" />
           <Text style={styles.emptyText}>暂无聊天记录</Text>
           <Text style={styles.emptySubText}>点击右上角"+"号添加好友或创建群聊</Text>
-          
+
           {/* 添加快速操作按钮 */}
           <View style={styles.quickActions}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.quickActionButton}
               onPress={() => setShowAddFriendModal(true)}
             >
               <Ionicons name="person-add" size={24} color="#8b5cf6" />
               <Text style={styles.quickActionText}>添加好友</Text>
             </TouchableOpacity>
-            
-            <TouchableOpacity 
+
+            <TouchableOpacity
               style={styles.quickActionButton}
               onPress={() => setShowCreateGroupModal(true)}
             >
@@ -1070,7 +1070,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
             </TouchableOpacity>
           </View>
         </View>
-        
+
         {/* 确保功能菜单始终可用 */}
         {renderAddMenu()}
         {renderAddFriendModal()}
@@ -1083,7 +1083,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
     <View style={styles.container}>
       {renderHeader()}
       {/* 现有的聊天列表内容 */}
-      <ScrollView 
+      <ScrollView
         style={styles.chatList}
         refreshControl={
           <RefreshControl
@@ -1104,7 +1104,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
             <View style={styles.avatarContainer}>
               {chat.avatar && chat.avatar.includes('svg') ? (
                 // SVG头像使用 SvgUri 组件
-                <SvgUri 
+                <SvgUri
                   uri={chat.avatar}
                   width={50}
                   height={50}
@@ -1116,8 +1116,8 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                 />
               ) : (
                 // 普通图片使用 Image 组件
-                <Image 
-                  source={{ uri: chat.avatar }} 
+                <Image
+                  source={{ uri: chat.avatar }}
                   style={styles.avatar}
                   defaultSource={{ uri: 'https://api.dicebear.com/7.x/identicon/png?seed=default' }}
                   onError={(error) => {
@@ -1125,7 +1125,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                   }}
                 />
               )}
-              
+
               {/* 群聊标识 */}
               {chat.is_group && (
                 <View style={styles.groupBadge}>
@@ -1133,7 +1133,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                 </View>
               )}
             </View>
-            
+
             {/* 聊天信息 */}
             <View style={styles.chatInfo}>
               <View style={styles.chatHeader}>
@@ -1144,7 +1144,7 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
                   {String(formatTime(chat.time) || '')}
                 </Text>
               </View>
-              
+
               <View style={styles.chatPreview}>
                 <Text style={styles.lastMessage} numberOfLines={1}>
                   {String(renderMessagePreview(chat) || '')}
@@ -1162,13 +1162,13 @@ export const ChatsPage: React.FC<ChatsPageProps> = ({ onChatPress }) => {
           </TouchableOpacity>
         ))}
       </ScrollView>
-      
+
       {/* 添加功能菜单 */}
       {renderAddMenu()}
-      
+
       {/* 新增好友模态框 */}
       {renderAddFriendModal()}
-      
+
       {/* 新建群聊模态框 */}
       {renderCreateGroupModal()}
     </View>
@@ -1538,7 +1538,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginBottom: 20,
   },
-  
+
   // 搜索容器样式
   searchContainer: {
     flexDirection: 'row',
@@ -1548,7 +1548,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     marginBottom: 10,
   },
-  
+
   // 搜索输入框样式
   searchInput: {
     flex: 1,
@@ -1557,7 +1557,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#333',
   },
-  
+
   // 搜索按钮样式
   searchButton: {
     paddingVertical: 10,
@@ -1566,14 +1566,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
   },
-  
+
   // 搜索按钮文字样式
   searchButtonText: {
     color: '#fff',
     fontSize: 14,
     fontWeight: '600',
   },
-  
+
   // 模态框容器样式
   modalContainer: {
     flex: 1,
@@ -1582,7 +1582,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     paddingTop: 20,
   },
-  
+
   // 模态框头部样式
   modalHeader: {
     flexDirection: 'row',
@@ -1593,7 +1593,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
   },
-  
+
   // 模态框标题样式
   modalTitle: {
     fontSize: 20,
@@ -1602,7 +1602,7 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
   },
-  
+
   // 创建按钮样式
   createButton: {
     paddingVertical: 10,
@@ -1612,7 +1612,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minWidth: 80,
   },
-  
+
   // 菜单覆盖层样式
   menuOverlay: {
     flex: 1,
@@ -1620,7 +1620,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  
+
   // 菜单容器样式
   menuContainer: {
     backgroundColor: '#fff',
@@ -1629,7 +1629,7 @@ const styles = StyleSheet.create({
     width: '80%',
     alignItems: 'center',
   },
-  
+
   // 菜单项样式
   menuItem: {
     flexDirection: 'row',
@@ -1642,12 +1642,12 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#f8f9fa',
   },
-  
+
   // 菜单图标样式
   menuIcon: {
     marginRight: 15,
   },
-  
+
   // 菜单文字样式
   menuText: {
     fontSize: 16,
@@ -1688,12 +1688,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginBottom: 20,
   },
-  
+
   // 搜索结果列表样式
   searchResultsList: {
     gap: 10,
   },
-  
+
   // 搜索结果项样式
   searchResultItem: {
     flexDirection: 'row',
@@ -1703,7 +1703,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f9f9f9',
     borderRadius: 8,
   },
-  
+
   // 用户头像样式
   userAvatar: {
     width: 40,
@@ -1714,20 +1714,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     overflow: 'hidden',
   },
-  
+
   // 用户头像图片样式
   userAvatarImage: {
     width: 40,
     height: 40,
     borderRadius: 20,
   },
-  
+
   // 用户信息样式
   userInfo: {
     flex: 1,
     marginLeft: 15,
   },
-  
+
   // 用户名称样式
   userName: {
     fontSize: 14,
@@ -1735,13 +1735,13 @@ const styles = StyleSheet.create({
     color: '#333',
     marginBottom: 2,
   },
-  
+
   // 用户用户名样式
   userUsername: {
     fontSize: 12,
     color: '#999',
   },
-  
+
   // 用户地址样式
   userAddress: {
     fontSize: 10,
@@ -1749,12 +1749,12 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
     marginTop: 2,
   },
-  
+
   // 用户操作区域样式
   userActions: {
     marginLeft: 15,
   },
-  
+
   // 已是好友标识样式
   alreadyFriendBadge: {
     backgroundColor: '#e8f5e8',
@@ -1762,14 +1762,14 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 15,
   },
-  
+
   // 已是好友文字样式
   alreadyFriendText: {
     fontSize: 12,
     color: '#52c41a',
     fontWeight: '500',
   },
-  
+
   // 已发送申请标识样式
   requestSentBadge: {
     backgroundColor: '#fff7e6',
@@ -1777,20 +1777,20 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 15,
   },
-  
+
   // 已发送申请文字样式
   requestSentText: {
     fontSize: 12,
     color: '#fa8c16',
     fontWeight: '500',
   },
-  
+
   // 无结果容器样式
   noResultsContainer: {
     alignItems: 'center',
     paddingVertical: 40,
   },
-  
+
   // 无结果文字样式
   noResultsText: {
     fontSize: 16,
@@ -1798,7 +1798,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     fontWeight: '500',
   },
-  
+
   // 无结果副文字样式
   noResultsSubText: {
     fontSize: 14,
@@ -1806,22 +1806,22 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: 'center',
   },
-  
+
   // 搜索按钮禁用状态样式
   searchButtonDisabled: {
     backgroundColor: '#ccc',
   },
-  
+
   // 搜索按钮文字禁用状态样式
   searchButtonTextDisabled: {
     color: '#999',
   },
-  
+
   // 添加好友按钮禁用状态样式
   addFriendButtonDisabled: {
     backgroundColor: '#ccc',
   },
-  
+
   // 添加好友按钮文字禁用状态样式
   addFriendButtonTextDisabled: {
     color: '#999',
@@ -1842,3 +1842,5 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
 });
+
+export default ChatsPage;

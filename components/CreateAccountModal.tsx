@@ -235,7 +235,7 @@ export default function CreateAccountModal({ visible, onClose, onSuccess }: Crea
             ]}>
               <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                 <ThemedText style={[styles.modalTitle, { color: isDark ? '#fff' : '#333' }]}>
-                  创建新私钥账户
+                  创建新私钥账户11
                 </ThemedText>
 
                 {/* 账户名称 */}
@@ -288,6 +288,35 @@ export default function CreateAccountModal({ visible, onClose, onSuccess }: Crea
                     placeholderTextColor={isDark ? '#CBD5E0' : '#A0AEC0'}
                     value={privateKey}
                     onChangeText={handlePrivateKeyChange}
+                    multiline
+                    numberOfLines={3}
+                    textAlignVertical="top"
+                  />
+                </View>
+
+                <View style={styles.inputContainer}>
+                  <View style={styles.labelRow}>
+                    <ThemedText style={[styles.inputLabel, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                      邀请码(选填)
+                    </ThemedText>
+                    <TouchableOpacity
+                      onPress={handleGeneratePrivateKey}
+                      disabled={isGenerating}
+                      style={styles.generateButton}
+                    >
+                    </TouchableOpacity>
+                  </View>
+                  
+                  <TextInput
+                    style={[styles.textArealow, { 
+                      backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
+                      color: isDark ? '#fff' : '#333',
+                      borderColor: isDark ? '#718096' : '#E2E8F0'
+                    }]}
+                    placeholder="请在这里输入您的邀请码"
+                    placeholderTextColor={isDark ? '#CBD5E0' : '#A0AEC0'}
+                    // value={inviteCode}
+                    // onChangeText={handlePrivateKeyChange}
                     multiline
                     numberOfLines={3}
                     textAlignVertical="top"
@@ -400,6 +429,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   textArea: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    minHeight: 80,
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+  },
+  textArealow: {
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 12,

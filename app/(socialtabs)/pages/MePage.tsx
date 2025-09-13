@@ -18,7 +18,7 @@ interface MePageProps {
   renderTestButton: () => React.ReactNode;
 }
 
-export const MePage: React.FC<MePageProps> = ({
+const MePage: React.FC<MePageProps> = ({
   user,
   isAuthenticated,
   onEditProfilePress,
@@ -28,18 +28,18 @@ export const MePage: React.FC<MePageProps> = ({
 }) => {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
-  
+
   // 新增：头像渲染函数，支持SVG和普通图片
   const renderAvatar = () => {
-    if (isAuthenticated && user?.avatar && 
-        user.avatar !== '' && 
-        user.avatar !== null && 
-        user.avatar !== undefined) {
-      
+    if (isAuthenticated && user?.avatar &&
+      user.avatar !== '' &&
+      user.avatar !== null &&
+      user.avatar !== undefined) {
+
       // 检查是否是SVG格式
       if (user.avatar.includes('svg')) {
         return (
-          <SvgUri 
+          <SvgUri
             uri={user.avatar}
             width={80}
             height={80}
@@ -53,8 +53,8 @@ export const MePage: React.FC<MePageProps> = ({
       } else {
         // 普通图片格式
         return (
-          <Image 
-            source={{ uri: user.avatar }} 
+          <Image
+            source={{ uri: user.avatar }}
             style={styles.profileAvatarImage}
             onError={(error) => {
               console.error('头像加载失败:', error);
@@ -67,7 +67,7 @@ export const MePage: React.FC<MePageProps> = ({
         );
       }
     }
-    
+
     // 没有头像时显示默认图标
     return <Ionicons name="person" size={48} color="#8b5cf6" />;
   };
@@ -77,7 +77,7 @@ export const MePage: React.FC<MePageProps> = ({
       {/* 我的页面头部 */}
       <View style={styles.pageHeader}>
         <Text style={styles.pageTitle}>我</Text>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
         >
@@ -87,28 +87,28 @@ export const MePage: React.FC<MePageProps> = ({
           </View>
         </TouchableOpacity>
       </View>
-      
-      <ScrollView 
+
+      <ScrollView
         style={styles.profileSection}
         contentContainerStyle={[styles.profileSectionContent, { alignItems: 'center' }]}
       >
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.profileAvatar}
           onPress={onEditProfilePress}
         >
           {renderAvatar()}
         </TouchableOpacity>
-        
+
         <Text style={styles.profileName}>
           {isAuthenticated && user?.nickname ? user.nickname : '未登录'}
         </Text>
-        
+
         <View style={styles.statusContainer}>
           <Text style={styles.profileStatus}>
             {isAuthenticated ? '在线' : '离线'}
           </Text>
           {isAuthenticated && (
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.logoutButton}
               onPress={onLogoutPress}
             >
@@ -117,15 +117,15 @@ export const MePage: React.FC<MePageProps> = ({
             </TouchableOpacity>
           )}
         </View>
-        
+
         {isAuthenticated && user?.address && (
           <Text style={styles.profileAddress}>
             {formatAddress(user.address)}
           </Text>
         )}
-        
+
         {!isAuthenticated && (
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.loginButton}
             onPress={onLoginPress}
           >
@@ -133,9 +133,9 @@ export const MePage: React.FC<MePageProps> = ({
           </TouchableOpacity>
         )}
       </ScrollView>
-      
+
       <View style={styles.menuList}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.menuItem}
           onPress={onEditProfilePress}
         >
@@ -143,8 +143,8 @@ export const MePage: React.FC<MePageProps> = ({
           <Text style={styles.menuText}>编辑资料</Text>
           <Ionicons name="chevron-forward" size={16} color="#ccc" />
         </TouchableOpacity>
-        
-        <TouchableOpacity 
+
+        <TouchableOpacity
           style={styles.menuItem}
           onPress={() => {
             if (isAuthenticated) {
@@ -164,8 +164,8 @@ export const MePage: React.FC<MePageProps> = ({
           <Text style={styles.menuText}>设置</Text>
           <Ionicons name="chevron-forward" size={16} color="#ccc" />
         </TouchableOpacity>
-        
-        <TouchableOpacity 
+
+        <TouchableOpacity
           style={styles.menuItem}
           onPress={() => {
             ToastManager.info({
@@ -178,8 +178,8 @@ export const MePage: React.FC<MePageProps> = ({
           <Text style={styles.menuText}>帮助</Text>
           <Ionicons name="chevron-forward" size={16} color="#ccc" />
         </TouchableOpacity>
-        
-        <TouchableOpacity 
+
+        <TouchableOpacity
           style={styles.menuItem}
           onPress={() => {
             ToastManager.info({
@@ -193,7 +193,7 @@ export const MePage: React.FC<MePageProps> = ({
           <Ionicons name="chevron-forward" size={16} color="#ccc" />
         </TouchableOpacity>
       </View>
-      
+
       {/* {renderTestButton()} */}
     </View>
   );
@@ -316,3 +316,5 @@ const styles = StyleSheet.create({
     marginLeft: 15,
   },
 });
+
+export default MePage;

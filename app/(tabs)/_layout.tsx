@@ -57,10 +57,10 @@ export default function TabLayout() {
         options={{
           title: '首页',
           tabBarIcon: ({ color, focused }) => (
-            <Icon 
-              name="home" 
-              type="font-awesome" 
-              color={color} 
+            <Icon
+              name="home"
+              type="font-awesome"
+              color={color}
               size={focused ? 28 : 24}
             />
           ),
@@ -73,10 +73,10 @@ export default function TabLayout() {
           headerShown: false,
           tabBarStyle: { display: 'none' },
           tabBarIcon: ({ color, focused }) => (
-            <Icon 
-              name="comments" 
-              type="font-awesome" 
-              color={color} 
+            <Icon
+              name="comments"
+              type="font-awesome"
+              color={color}
               size={focused ? 28 : 24}
             />
           ),
@@ -87,10 +87,10 @@ export default function TabLayout() {
         options={{
           title: '浏览器',
           tabBarIcon: ({ color, focused }) => (
-            <Icon 
-              name="globe" 
-              type="font-awesome" 
-              color={color} 
+            <Icon
+              name="globe"
+              type="font-awesome"
+              color={color}
               size={focused ? 28 : 24}
             />
           ),
@@ -101,10 +101,10 @@ export default function TabLayout() {
         options={{
           title: '数据',
           tabBarIcon: ({ color, focused }) => (
-            <Icon 
-              name="heartbeat" 
-              type="font-awesome" 
-              color={color} 
+            <Icon
+              name="heartbeat"
+              type="font-awesome"
+              color={color}
               size={focused ? 28 : 24}
             />
           ),
@@ -114,11 +114,12 @@ export default function TabLayout() {
         name="nft"
         options={{
           title: 'NFT',
+          href: null,  // 隐藏此标签页
           tabBarIcon: ({ color, focused }) => (
-            <Icon 
-              name="image" 
-              type="font-awesome" 
-              color={color} 
+            <Icon
+              name="image"
+              type="font-awesome"
+              color={color}
               size={focused ? 28 : 24}
             />
           ),
@@ -129,10 +130,10 @@ export default function TabLayout() {
         options={{
           title: '会议',
           tabBarIcon: ({ color, focused }) => (
-            <Icon 
-              name="video-camera" 
-              type="font-awesome" 
-              color={color} 
+            <Icon
+              name="video-camera"
+              type="font-awesome"
+              color={color}
               size={focused ? 28 : 24}
             />
           ),

@@ -34,9 +34,10 @@ interface AccountsModalProps {
   onCreatePrivateKeyAccount: () => void;
   onCreateMnemonicWallet: () => void;
   onRequestPasswordVerify?: (operation: 'exportPrivateKey' | 'exportMnemonic' | 'deleteAccount' | 'deleteWallet', data: any) => void;
+  fromBackupButton?: boolean;
 }
 
-export default function AccountsModal({ visible, onClose, onCreatePrivateKeyAccount, onCreateMnemonicWallet, onRequestPasswordVerify }: AccountsModalProps) {
+export default function AccountsModal({ visible, onClose, onCreatePrivateKeyAccount, onCreateMnemonicWallet, onRequestPasswordVerify, fromBackupButton = false }: AccountsModalProps) {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
@@ -55,8 +56,110 @@ export default function AccountsModal({ visible, onClose, onCreatePrivateKeyAcco
   const { isPasswordSet, isPasswordVerified } = usePaymentPassword();
   const [selectedAddress, setSelectedAddress] = useState<string>(currentAddress);
   const [expandedWallets, setExpandedWallets] = useState<Set<string>>(new Set());
+  const [exportKeyAnimation] = useState(new Animated.Value(1));
+  const [exportKeyScaleAnimation] = useState(new Animated.Value(1));
 
-  // 不再需要内部的密码验证状态，由父组件处理
+  // 处理从备份按钮进入时的导出私钥按钮闪烁效果
+  useEffect(() => {
+    if (fromBackupButton && visible) {
+      // 创建更明显的闪烁动画，包含透明度、缩放和颜色变化
+      const blinkAnimation = Animated.loop(
+        Animated.sequence([
+          // 第一组闪烁：透明度 + 缩放
+          Animated.parallel([
+            Animated.timing(exportKeyAnimation, {
+              toValue: 0.1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+            Animated.timing(exportKeyScaleAnimation, {
+              toValue: 1.2,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+          ]),
+          // 恢复
+          Animated.parallel([
+            Animated.timing(exportKeyAnimation, {
+              toValue: 1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+            Animated.timing(exportKeyScaleAnimation, {
+              toValue: 1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+          ]),
+          // 第二组闪烁
+          Animated.parallel([
+            Animated.timing(exportKeyAnimation, {
+              toValue: 0.1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+            Animated.timing(exportKeyScaleAnimation, {
+              toValue: 1.2,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+          ]),
+          // 恢复
+          Animated.parallel([
+            Animated.timing(exportKeyAnimation, {
+              toValue: 1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+            Animated.timing(exportKeyScaleAnimation, {
+              toValue: 1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+          ]),
+          // 暂停
+          Animated.delay(200),
+          // 第三组闪烁
+          Animated.parallel([
+            Animated.timing(exportKeyAnimation, {
+              toValue: 0.1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+            Animated.timing(exportKeyScaleAnimation, {
+              toValue: 1.2,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+          ]),
+          // 最终恢复
+          Animated.parallel([
+            Animated.timing(exportKeyAnimation, {
+              toValue: 1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+            Animated.timing(exportKeyScaleAnimation, {
+              toValue: 1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+          ]),
+        ]),
+        { iterations: 1 } // 只执行一次完整序列
+      );
+
+      // 延迟300ms后开始闪烁
+      const timer = setTimeout(() => {
+        blinkAnimation.start();
+      }, 300);
+
+      return () => {
+        clearTimeout(timer);
+        blinkAnimation.stop();
+      };
+    }
+  }, [fromBackupButton, visible, exportKeyAnimation, exportKeyScaleAnimation]);
 
   // 动画值 - 与转账弹窗保持一致
   const modalOpacity = useRef(new Animated.Value(0)).current;
@@ -450,13 +553,29 @@ export default function AccountsModal({ visible, onClose, onCreatePrivateKeyAcco
             </View>
           </View>
           <View style={styles.accountActions}>
-            <TouchableOpacity
-              style={[styles.actionButton, { backgroundColor: isDark ? '#4A5568' : '#E2E8F0' }]}
-              onPress={() => handleExportPrivateKey(account)}
-              activeOpacity={0.7}
+            <Animated.View
+              style={{
+                opacity: exportKeyAnimation,
+                transform: [{ scale: exportKeyScaleAnimation }]
+              }}
             >
-              <Ionicons name="share-outline" size={16} color={isDark ? '#CBD5E0' : '#4A5568'} />
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.actionButton,
+                  {
+                    backgroundColor: isDark ? '#4A5568' : '#E2E8F0'
+                  }
+                ]}
+                onPress={() => handleExportPrivateKey(account)}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="share-outline"
+                  size={16}
+                  color={isDark ? '#CBD5E0' : '#4A5568'}
+                />
+              </TouchableOpacity>
+            </Animated.View>
             <TouchableOpacity
               style={[
                 styles.actionButton,
@@ -592,7 +711,7 @@ export default function AccountsModal({ visible, onClose, onCreatePrivateKeyAcco
             }
           ]}>
             <ThemedText style={[styles.modalTitle, { color: isDark ? '#fff' : '#333' }]}>
-              内部钱包账户
+              内部钱包账户1
             </ThemedText>
 
             <View style={styles.contentWrapper}>
@@ -654,7 +773,7 @@ export default function AccountsModal({ visible, onClose, onCreatePrivateKeyAcco
                     onPress={handleSwitchAccount}
                     variant="primary"
                     fullWidth={true}
-                    style={[styles.modalButton, { backgroundColor: '#8b5cf6' }]}
+                    style={[styles.modalButton, { backgroundColor: '#8b5cf6' }] as any}
                   />
                 )}
 
@@ -668,7 +787,7 @@ export default function AccountsModal({ visible, onClose, onCreatePrivateKeyAcco
                   }}
                   variant="primary"
                   fullWidth={true}
-                  style={[styles.modalButton, { backgroundColor: '#6b21a8' }]}
+                  style={[styles.modalButton, { backgroundColor: '#6b21a8' }] as any}
                 />
 
                 <CustomButton
@@ -681,7 +800,7 @@ export default function AccountsModal({ visible, onClose, onCreatePrivateKeyAcco
                   }}
                   variant="primary"
                   fullWidth={true}
-                  style={[styles.modalButton, { backgroundColor: '#6b21a8' }]}
+                  style={[styles.modalButton, { backgroundColor: '#6b21a8' }] as any}
                 />
 
                 <CustomButton

@@ -9,10 +9,10 @@ interface GroupChatRoomProps {
   onBack: () => void;
 }
 
-export const GroupChatRoom: React.FC<GroupChatRoomProps> = ({ 
-  groupId, 
-  groupName, 
-  onBack 
+const GroupChatRoom: React.FC<GroupChatRoomProps> = ({
+  groupId,
+  groupName,
+  onBack
 }) => {
   return (
     <SafeAreaView style={styles.container}>
@@ -30,7 +30,7 @@ export const GroupChatRoom: React.FC<GroupChatRoomProps> = ({
       </View>
 
       {/* 使用 GroupChatMessages 组件处理所有消息逻辑 */}
-      <GroupChatMessages 
+      <GroupChatMessages
         groupId={groupId}
         groupName={groupName}
         onClose={onBack}
@@ -198,3 +198,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+export default GroupChatRoom;

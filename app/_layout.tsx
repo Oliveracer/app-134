@@ -10,10 +10,11 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { WalletProvider } from '@/contexts/WalletContext';
 import { PaymentPasswordProvider } from '../contexts/PaymentPasswordContext';
 import { VideoSplashScreen } from '@/components/VideoSplashScreen';
+import { WalletGuard } from '@/components/WalletGuard';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
-  const [showVideoSplash, setShowVideoSplash] = useState(true);
+  const [showVideoSplash, setShowVideoSplash] = useState(false); // 暂时禁用视频启动屏
 
   // 如果正在显示视频启动屏，只渲染视频
   if (showVideoSplash) {
@@ -32,16 +33,21 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <WalletProvider>
         <PaymentPasswordProvider>
-          <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-            <Stack>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="accounts" options={{ headerShown: false }} />
-              <Stack.Screen name="create-account" options={{ headerShown: false }} />
-              <Stack.Screen name="+not-found" />
-            </Stack>
-            <StatusBar style="auto" />
-          </ThemeProvider>
-          <Toast />
+          <WalletGuard>
+            <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+              <Stack>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen name="accounts" options={{ headerShown: false }} />
+                <Stack.Screen name="create-account" options={{ headerShown: false }} />
+                <Stack.Screen name="create-mnemonic" options={{ headerShown: false }} />
+                <Stack.Screen name="create-wallet" options={{ headerShown: false }} />
+                <Stack.Screen name="import-wallet" options={{ headerShown: false }} />
+                <Stack.Screen name="+not-found" />
+              </Stack>
+              <StatusBar style="auto" />
+            </ThemeProvider>
+            <Toast />
+          </WalletGuard>
         </PaymentPasswordProvider>
       </WalletProvider>
     </GestureHandlerRootView>

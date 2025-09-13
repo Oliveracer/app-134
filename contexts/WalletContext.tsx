@@ -42,32 +42,35 @@ interface WalletContextType {
   // 硬件钱包连接状态（保留原有功能）
   walletConnected: boolean;
   setWalletConnected: (connected: boolean) => void;
-  
+
   // 当前钱包模式：hardware（硬件钱包）或 internal（内置钱包）
   walletMode: 'hardware' | 'internal';
   setWalletMode: (mode: 'hardware' | 'internal') => void;
-  
+
   // 当前选中的地址
   currentAddress: string;
   setCurrentAddress: (address: string) => void;
-  
+
   // 所有账户列表
   accounts: WalletAccount[];
-  
+
   // 助记词钱包列表
   mnemonicWallets: MnemonicWallet[];
-  
+
+  // 是否有任何钱包
+  hasWallet: boolean;
+
   // 账户管理功能
   addAccount: (account: WalletAccount) => Promise<void>;
   removeAccount: (address: string) => Promise<void>;
   getAccount: (address: string) => WalletAccount | undefined;
-  
+
   // 助记词钱包管理
   addMnemonicWallet: (wallet: MnemonicWallet) => Promise<void>;
   removeMnemonicWallet: (id: string) => Promise<void>;
   addDerivedAccount: (mnemonicId: string, account: MnemonicDerivedAccount) => Promise<void>;
   removeDerivedAccount: (mnemonicId: string, address: string) => Promise<void>;
-  
+
   // 加载状态
   isLoading: boolean;
 }
@@ -129,7 +132,7 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
       if (accountsData) {
         setAccounts(JSON.parse(accountsData));
       }
-      
+
       if (mnemonicData) {
         setMnemonicWallets(JSON.parse(mnemonicData));
       }
@@ -143,7 +146,7 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
   const setWalletMode = async (mode: 'hardware' | 'internal') => {
     setWalletModeState(mode);
     await AsyncStorage.setItem(STORAGE_KEYS.WALLET_MODE, mode);
-    
+
     // 切换到硬件钱包模式时，恢复默认地址
     if (mode === 'hardware') {
       setCurrentAddress(HARDWARE_WALLET_ADDRESS);
@@ -159,7 +162,7 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
     setAccounts(newAccounts);
     await AsyncStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(newAccounts));
   };
-  
+
   const saveMnemonicWallets = async (newWallets: MnemonicWallet[]) => {
     setMnemonicWallets(newWallets);
     await AsyncStorage.setItem(STORAGE_KEYS.MNEMONIC_WALLETS, JSON.stringify(newWallets));
@@ -170,13 +173,13 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
     if (account.type !== 'privateKey') {
       throw new Error('请使用addDerivedAccount添加助记词派生账户');
     }
-    
+
     // 检查地址是否已存在
     const existingAccount = accounts.find(acc => acc.address.toLowerCase() === account.address.toLowerCase());
     if (existingAccount) {
       throw new Error('该地址已存在');
     }
-    
+
     const newAccounts = [...accounts, account];
     await saveAccounts(newAccounts);
   };
@@ -184,7 +187,7 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
   const removeAccount = async (address: string) => {
     const newAccounts = accounts.filter(acc => acc.address !== address);
     await saveAccounts(newAccounts);
-    
+
     // 如果删除的是当前账户，切换到第一个账户或硬件钱包
     if (currentAddress === address) {
       if (newAccounts.length > 0) {
@@ -199,69 +202,72 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
     // 先从普通账户中查找
     const account = accounts.find(acc => acc.address === address);
     if (account) return account;
-    
+
     // 再从助记词派生账户中查找
     for (const wallet of mnemonicWallets) {
       const derivedAccount = wallet.derivedAccounts.find(acc => acc.address === address);
       if (derivedAccount) return derivedAccount;
     }
-    
+
     return undefined;
   };
-  
+
   // 添加助记词钱包
   const addMnemonicWallet = async (wallet: MnemonicWallet) => {
     const newWallets = [...mnemonicWallets, wallet];
     await saveMnemonicWallets(newWallets);
   };
-  
+
   // 删除助记词钱包
   const removeMnemonicWallet = async (id: string) => {
     const wallet = mnemonicWallets.find(w => w.id === id);
     if (!wallet) return;
-    
+
     // 检查当前地址是否属于该助记词钱包
     const isCurrentInWallet = wallet.derivedAccounts.some(acc => acc.address === currentAddress);
     if (isCurrentInWallet) {
       throw new Error('不能删除当前正在使用的助记词钱包');
     }
-    
+
     const newWallets = mnemonicWallets.filter(w => w.id !== id);
     await saveMnemonicWallets(newWallets);
   };
-  
+
   // 添加助记词派生账户
   const addDerivedAccount = async (mnemonicId: string, account: MnemonicDerivedAccount) => {
     const walletIndex = mnemonicWallets.findIndex(w => w.id === mnemonicId);
     if (walletIndex === -1) return;
-    
+
     const newWallets = [...mnemonicWallets];
     newWallets[walletIndex] = {
       ...newWallets[walletIndex],
       derivedAccounts: [...newWallets[walletIndex].derivedAccounts, account]
     };
-    
+
     await saveMnemonicWallets(newWallets);
   };
-  
+
   // 删除助记词派生账户
   const removeDerivedAccount = async (mnemonicId: string, address: string) => {
     const walletIndex = mnemonicWallets.findIndex(w => w.id === mnemonicId);
     if (walletIndex === -1) return;
-    
+
     // 检查是否为当前账户
     if (currentAddress === address) {
       throw new Error('不能删除当前正在使用的账户');
     }
-    
+
     const newWallets = [...mnemonicWallets];
     newWallets[walletIndex] = {
       ...newWallets[walletIndex],
       derivedAccounts: newWallets[walletIndex].derivedAccounts.filter(acc => acc.address !== address)
     };
-    
+
     await saveMnemonicWallets(newWallets);
   };
+
+  // 计算是否有任何钱包
+  const hasWallet = accounts.length > 0 || mnemonicWallets.length > 0;
 
   const value: WalletContextType = {
     walletConnected,
@@ -272,6 +278,7 @@ export const WalletProvider: React.FC<WalletProviderProps> = ({ children }) => {
     setCurrentAddress,
     accounts,
     mnemonicWallets,
+    hasWallet,
     addAccount,
     removeAccount,
     getAccount,

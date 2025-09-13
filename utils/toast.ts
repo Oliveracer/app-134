@@ -96,3 +96,8 @@ export class ToastManager {
     });
   }
 }
+
+// 导出简化的 showToast 函数，用于向后兼容
+export const showToast = (type: 'success' | 'error' | 'info', message: string) => {
+  ToastManager.show(message, type);
+};

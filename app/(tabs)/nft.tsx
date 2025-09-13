@@ -22,7 +22,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useWallet } from '@/contexts/WalletContext';
 import { usePaymentPassword } from '@/contexts/PaymentPasswordContext';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useGlobalSearchParams } from 'expo-router';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomButton } from '@/components/CustomButton';
@@ -114,12 +114,19 @@ export default function NFTScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
+  const searchParams = useGlobalSearchParams();
   const { walletMode, currentAddress, getAccount } = useWallet();
   const { isPasswordSet, isPasswordVerified, resetPasswordVerification } = usePaymentPassword();
   const [paymentPasswordVerifyModalVisible, setPaymentPasswordVerifyModalVisible] = useState(false);
 
-  // Tab状态
-  const [activeTab, setActiveTab] = useState<TabType>('marketplace');
+  // Tab状态 - 根据URL参数设置初始标签页
+  const [activeTab, setActiveTab] = useState<TabType>(() => {
+    const tabParam = searchParams.tab as string;
+    if (tabParam && ['marketplace', 'mynfts', 'referral', 'history'].includes(tabParam)) {
+      return tabParam as TabType;
+    }
+    return 'marketplace';
+  });
 
   // NFT商城状态
   const [collections, setCollections] = useState<NFTCollection[]>([]);
@@ -474,10 +481,10 @@ export default function NFTScreen() {
       // 1. 创建订单
       console.log('开始创建订单...');
       console.log('API地址:', `${API_BASE_URL}/wallet/orders/create`);
-      
+
       // 自动填入用户推荐码（如果有的话）
       const finalReferralCode = referralCode || userReferrerInfo?.referral_code || undefined;
-      
+
       console.log('请求参数:', {
         collection_id: parseInt(selectedCollection.id),
         quantity: purchaseQuantity,
@@ -512,7 +519,7 @@ export default function NFTScreen() {
       const { order_id, payment_info } = orderData.data;
       console.log('支付信息:', payment_info);
       console.log('订单ID:', order_id);
-      
+
       // 显示推荐码使用提示
       if (finalReferralCode) {
         ToastManager.success({
@@ -647,6 +654,14 @@ export default function NFTScreen() {
     }
   };
 
+  // 监听URL参数变化，更新标签页
+  useEffect(() => {
+    const tabParam = searchParams.tab as string;
+    if (tabParam && ['marketplace', 'mynfts', 'referral', 'history'].includes(tabParam)) {
+      setActiveTab(tabParam as TabType);
+    }
+  }, [searchParams.tab]);
+
   // Tab切换时加载数据
   useEffect(() => {
     if (!isWalletConnected) return;
@@ -696,7 +711,7 @@ export default function NFTScreen() {
     const reloadData = () => {
       // 首先获取用户推荐人信息（用于购买时自动填入）
       fetchUserReferrerInfo();
-      
+
       switch (activeTab) {
         case 'marketplace':
           fetchCollections();
@@ -762,7 +777,7 @@ export default function NFTScreen() {
         // 修改逻辑：所有NFT都可以点击查看详情，不限制购买状态
         console.log('点击NFT集合:', item.name, '图片URL:', item.image_url);
         setSelectedCollection(item);
-        
+
         // 自动填入用户推荐码（如果有的话）
         if (userReferrerInfo?.referral_code) {
           setReferralCode(userReferrerInfo.referral_code);
@@ -770,7 +785,7 @@ export default function NFTScreen() {
         } else {
           setReferralCode(''); // 清空推荐码
         }
-        
+
         setPurchaseModalVisible(true);
         // 打开购买弹窗时，重置密码验证状态
         resetPasswordVerification();
@@ -1001,7 +1016,7 @@ export default function NFTScreen() {
                 {/* 推荐码卡片 - 优化安卓显示 */}
                 <View
                   style={[
-                    styles.referralGradientCard, 
+                    styles.referralGradientCard,
                     Platform.OS === 'android' && styles.androidShadow,
                     { backgroundColor: isDark ? '#2D3748' : '#fff' }
                   ]}
@@ -1250,8 +1265,8 @@ export default function NFTScreen() {
                       value={referralCode}
                       onChangeText={setReferralCode}
                       placeholder={
-                        userReferrerInfo?.referral_code 
-                          ? `已自动填入: ${userReferrerInfo.referral_code}` 
+                        userReferrerInfo?.referral_code
+                          ? `已自动填入: ${userReferrerInfo.referral_code}`
                           : "输入推荐码"
                       }
                       placeholderTextColor={isDark ? '#9CA3AF' : '#6B7280'}

@@ -14,7 +14,7 @@
       "versionCode": 10,
       "runtimeVersion": "1.0.0",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/images/1111.png",
         "backgroundColor": "#ffffff"
       },
       "permissions": [
@@ -33,9 +33,9 @@
     "ios": {
       "buildNumber": "10",
       "runtimeVersion": "1.0.0",
-      "icon": "./assets/images/adaptive-icon.png",
+      "icon": "./assets/images/1111.png",
       "bundleIdentifier": "com.qiqiqi.lifeapp"
     },
-    "icon": "./assets/images/adaptive-icon.png"
+    "icon": "./assets/images/1111.png"
   }
 }

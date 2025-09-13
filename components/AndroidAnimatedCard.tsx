@@ -10,11 +10,11 @@ interface AndroidAnimatedCardProps {
   [key: string]: any;
 }
 
-export const AndroidAnimatedCard: React.FC<AndroidAnimatedCardProps> = ({ 
-  delay = 0, 
-  children, 
+export const AndroidAnimatedCard: React.FC<AndroidAnimatedCardProps> = ({
+  delay = 0,
+  children,
   containerStyle,
-  ...props 
+  ...props
 }) => {
   const { fadeAnim, scaleAnim } = useAndroidFadeIn(delay);
 
@@ -26,7 +26,7 @@ export const AndroidAnimatedCard: React.FC<AndroidAnimatedCardProps> = ({
           transform: [{ scale: scaleAnim }],
         }}
       >
-        <Card containerStyle={containerStyle} {...props}>
+        <Card containerStyle={containerStyle} {...props as any}>
           {children}
         </Card>
       </Animated.View>
@@ -35,7 +35,7 @@ export const AndroidAnimatedCard: React.FC<AndroidAnimatedCardProps> = ({
 
   // iOS保持原有的Card
   return (
-    <Card containerStyle={containerStyle} {...props}>
+    <Card containerStyle={containerStyle} {...props as any}>
       {children}
     </Card>
   );

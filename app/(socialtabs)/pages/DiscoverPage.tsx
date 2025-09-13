@@ -11,13 +11,13 @@ interface DiscoverPageProps {
   onPostPress: (post: Post) => void;
 }
 
-export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
+const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
   const [moments, setMoments] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
-  
+
   const { user, token, isAuthenticated } = useAppStore();
 
   // 在 DiscoverPage 组件中添加状态管理
@@ -33,11 +33,11 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
       const response = await fetch('https://lifechat.life/api/moment/list');
       if (response.ok) {
         const data = await response.json();
-        
+
         console.log('API响应数据:', data);
         console.log('数据类型:', typeof data);
         console.log('数组长度:', data.length);
-        
+
         // 修复：API直接返回数组，不是 {moments: [...]} 格式
         const processedMoments = data.map((moment: any) => {
           console.log('处理单个moment:', moment);
@@ -60,12 +60,12 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
             likeUsers: moment.likes || [],
             commentUsers: moment.comments || [],
             // 新增：当前用户是否已点赞
-            isLiked: moment.likes?.some((likeUser: any) => 
+            isLiked: moment.likes?.some((likeUser: any) =>
               likeUser === user?.nickname || likeUser === user?.username
             ) || false
           };
         });
-        
+
         console.log('处理后的moments:', processedMoments);
         setMoments(processedMoments);
       } else {
@@ -133,7 +133,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
           if (moment.id === momentId) {
             const newLiked = !currentLiked;
             const newLikesCount = currentLiked ? (moment.likes || 0) - 1 : (moment.likes || 0) + 1;
-            
+
             console.log('🔄 更新本地状态:', {
               momentId,
               newLiked,
@@ -256,10 +256,10 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
           }
           return moment;
         }));
-        
+
         setCommentText('');
         setReplyingTo(null);
-        
+
         ToastManager.success({
           title: '评论成功',
           message: '评论已发布',
@@ -281,13 +281,13 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
   // 渲染帖子内容，支持图片标识
   const renderPostContent = (content: string, images: string[]) => {
     let displayContent = content;
-    
+
     // 如果有图片，添加图片标识
     if (images && images.length > 0) {
       const imageIndicators = images.map(() => ' [图片]').join('');
       displayContent = content + imageIndicators;
     }
-    
+
     return (
       <Text style={styles.postContent}>
         {displayContent}
@@ -308,7 +308,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
             <Ionicons name="close" size={24} color="#333" />
           </TouchableOpacity>
           <Text style={styles.modalTitle}>发布动态</Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.publishButton, publishing && styles.publishButtonDisabled]}
             onPress={handlePublishMoment}
             disabled={publishing || (!momentText.trim() && selectedImages.length === 0)}
@@ -318,7 +318,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
             </Text>
           </TouchableOpacity>
         </View>
-        
+
         <ScrollView style={styles.modalContent}>
           {/* 文本输入区域 */}
           <View style={styles.textInputSection}>
@@ -336,7 +336,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
               {momentText.length}/500
             </Text>
           </View>
-          
+
           {/* 图片选择区域 */}
           <View style={styles.imageSection}>
             <View style={styles.imageSectionHeader}>
@@ -345,17 +345,17 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
                 {selectedImages.length}/9
               </Text>
             </View>
-            
+
             <View style={styles.imageGrid}>
               {/* 已选择的图片 */}
               {selectedImages.map((imageUri, index) => (
                 <View key={index} style={styles.imageItem}>
-                  <Image 
-                    source={{ uri: imageUri }} 
+                  <Image
+                    source={{ uri: imageUri }}
                     style={styles.selectedImage}
                     resizeMode="cover"
                   />
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     style={styles.removeImageButton}
                     onPress={() => handleRemoveImage(index)}
                   >
@@ -363,10 +363,10 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
                   </TouchableOpacity>
                 </View>
               ))}
-              
+
               {/* 添加图片按钮 */}
               {selectedImages.length < 9 && (
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.addImageButton}
                   onPress={handleAddImage}
                 >
@@ -385,7 +385,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
   const handleAddImage = async () => {
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      
+
       if (status !== 'granted') {
         ToastManager.error({
           title: '权限不足',
@@ -432,7 +432,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
 
     try {
       setPublishing(true);
-      
+
       // 先上传图片到IPFS
       let uploadedImageUrls: string[] = [];
       if (selectedImages.length > 0) {
@@ -443,7 +443,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
             type: 'image/jpeg',
             name: `moment_${Date.now()}.jpg`,
           } as any);
-          
+
           const response = await fetch('https://lifechat.life/api/upload', {
             method: 'POST',
             headers: {
@@ -451,7 +451,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
             },
             body: formData,
           });
-          
+
           if (response.ok) {
             const data = await response.json();
             uploadedImageUrls.push(data.url);
@@ -460,25 +460,25 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
           }
         }
       }
-      
+
       // 发布动态
       const { publishMoment } = useAppStore.getState();
       await publishMoment(momentText.trim(), uploadedImageUrls);
-      
+
       ToastManager.success({
         title: '发布成功',
         message: '动态已发布',
       });
-      
+
       // 重置表单并关闭模态框
       setMomentText('');
       setSelectedImages([]);
       setShowAddMomentModal(false);
-      
+
       // 刷新动态列表
       // 这里可以调用父组件的刷新方法
       loadMoments(); // 刷新动态列表
-      
+
     } catch (error) {
       console.error('发布动态失败:', error);
       ToastManager.error({
@@ -494,7 +494,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
   const renderHeader = () => (
     <View style={styles.pageHeader}>
       <Text style={styles.pageTitle}>社区</Text>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.addButton}
         onPress={() => setShowAddMomentModal(true)}
       >
@@ -519,8 +519,8 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
   return (
     <View style={styles.pageContent}>
       {renderHeader()}
-      
-      <ScrollView 
+
+      <ScrollView
         style={styles.postList}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -534,14 +534,14 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
           moments.map((moment) => (
             <View key={moment.id} style={styles.postItem}>
               {/* 帖子头部 */}
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.postHeader}
                 onPress={() => onPostPress(moment)}
               >
                 <View style={styles.avatar}>
                   {moment.avatar ? (
-                    <Image 
-                      source={{ uri: moment.avatar }} 
+                    <Image
+                      source={{ uri: moment.avatar }}
                       style={styles.avatarImage}
                       onError={(error) => {
                         console.error('头像加载失败:', error);
@@ -562,25 +562,25 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
                   <Text style={styles.postTime}>{moment.time}</Text>
                 </View>
               </TouchableOpacity>
-              
+
               {/* 帖子内容 */}
-              <TouchableOpacity 
+              <TouchableOpacity
                 onPress={() => onPostPress(moment)}
                 style={styles.postContentContainer}
               >
                 {renderPostContent(moment.content, moment.images)}
               </TouchableOpacity>
-              
+
               {/* 帖子图片 */}
               {moment.images && moment.images.length > 0 && (
-                <TouchableOpacity 
+                <TouchableOpacity
                   onPress={() => onPostPress(moment)}
                   style={styles.postImages}
                 >
                   {moment.images.slice(0, 3).map((imageUrl, index) => (
                     <View key={index} style={styles.imageContainer}>
-                      <Image 
-                        source={{ uri: imageUrl }} 
+                      <Image
+                        source={{ uri: imageUrl }}
                         style={styles.postImage}
                         resizeMode="cover"
                         onError={(error) => {
@@ -596,17 +596,17 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
                   )}
                 </TouchableOpacity>
               )}
-              
+
               {/* 帖子操作栏 */}
               <View style={styles.postActions}>
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.actionButton}
                   onPress={() => handleLike(moment.id, moment.isLiked || false)}
                 >
-                  <Ionicons 
-                    name={moment.isLiked ? "heart" : "heart-outline"} 
-                    size={20} 
-                    color={moment.isLiked ? "#ff4757" : "#666"} 
+                  <Ionicons
+                    name={moment.isLiked ? "heart" : "heart-outline"}
+                    size={20}
+                    color={moment.isLiked ? "#ff4757" : "#666"}
                   />
                   <Text style={[
                     styles.actionText,
@@ -615,8 +615,8 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
                     {moment.likes}
                   </Text>
                 </TouchableOpacity>
-                
-                <TouchableOpacity 
+
+                <TouchableOpacity
                   style={styles.actionButton}
                   onPress={() => setReplyingTo(replyingTo === moment.id ? null : moment.id)}
                 >
@@ -624,7 +624,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
                   <Text style={styles.actionText}>{moment.comments}</Text>
                 </TouchableOpacity>
               </View>
-              
+
               {/* 评论输入框 */}
               {replyingTo === moment.id && (
                 <View style={styles.commentInput}>
@@ -635,7 +635,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
                     onChangeText={setCommentText}
                     multiline
                   />
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     style={styles.commentSendButton}
                     onPress={() => handleComment(moment.id)}
                   >
@@ -643,7 +643,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
                   </TouchableOpacity>
                 </View>
               )}
-              
+
               {/* 显示最新评论 */}
               {moment.commentList && moment.commentList.length > 0 && (
                 <View style={styles.recentComments}>
@@ -656,7 +656,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
                     </View>
                   ))}
                   {moment.commentList.length > 2 && (
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={styles.viewMoreComments}
                       onPress={() => onPostPress(moment)}
                     >
@@ -671,7 +671,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({ onPostPress }) => {
           ))
         )}
       </ScrollView>
-      
+
       {/* 添加动态模态框 */}
       {renderAddMomentModal()}
     </View>
@@ -1002,5 +1002,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 10,
   },
-  
+
 });
+
+export default DiscoverPage;

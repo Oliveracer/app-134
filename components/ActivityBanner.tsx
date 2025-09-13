@@ -10,6 +10,7 @@ import {
   Platform,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Linking,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { ThemedText } from '@/components/ThemedText';
@@ -20,10 +21,11 @@ import { CustomButton } from '@/components/CustomButton';
 
 import { KycForm } from '@/components/KycForm';
 import WalletVerificationModal from '@/components/WalletVerificationModal';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 
 const { width: screenWidth } = Dimensions.get('window');
-const BANNER_WIDTH = screenWidth - 40; // 左右各留20px边距
+const BANNER_WIDTH = screenWidth - 24; // 左右各留12px边距
 const BANNER_HEIGHT = BANNER_WIDTH / 2.8; // 调整高度比例，让图片更合适
 const CARD_SPACING = 0; // 移除卡片间距
 
@@ -41,13 +43,15 @@ interface ActivityBannerProps {
   autoPlayInterval?: number;
   currentWalletAddress?: string;
   walletName?: string;
+  onOpenAccountsModal?: () => void;
 }
 
 export const ActivityBanner: React.FC<ActivityBannerProps> = ({
   banners,
   autoPlayInterval = 5000,
   currentWalletAddress = '',
-  walletName = '我的钱包'
+  walletName = '我的钱包',
+  onOpenAccountsModal
 }) => {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -84,8 +88,10 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
 
   const scrollToIndex = (index: number) => {
     if (scrollViewRef.current) {
+      // 考虑边距的滚动计算
+      const scrollX = index * (BANNER_WIDTH + 24); // BANNER_WIDTH + marginHorizontal * 2
       scrollViewRef.current.scrollTo({
-        x: index * BANNER_WIDTH,
+        x: scrollX,
         animated: true,
       });
       setActiveIndex(index);
@@ -94,7 +100,8 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const contentOffsetX = event.nativeEvent.contentOffset.x;
-    const index = Math.round(contentOffsetX / BANNER_WIDTH);
+    // 考虑边距的索引计算
+    const index = Math.round(contentOffsetX / (BANNER_WIDTH + 24));
     if (index !== activeIndex && index >= 0 && index < banners.length) {
       setActiveIndex(index);
     }
@@ -107,6 +114,22 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
     // 如果是KYC活动，默认显示文字介绍
     setShowKycForm(false);
     setShowWalletVerification(false);
+  };
+
+  // 处理KYC认证链接跳转
+  const handleKycLinkPress = async () => {
+    const kycUrl = 'https://lifechain.tech/#/kongtou'; // KYC认证链接
+    try {
+      const supported = await Linking.canOpenURL(kycUrl);
+      if (supported) {
+        await Linking.openURL(kycUrl);
+        handleModalClose(); // 跳转后关闭弹框
+      } else {
+        console.error('无法打开链接:', kycUrl);
+      }
+    } catch (error) {
+      console.error('打开链接失败:', error);
+    }
   };
 
   const showModalAnimation = () => {
@@ -163,8 +186,8 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
                 styles.dot,
                 {
                   backgroundColor: index === activeIndex
-                    ? '#8b5cf6'
-                    : isDark ? '#4A5568' : '#CBD5E0',
+                    ? '#1a1a1a'
+                    : '#d1d5db',
                   width: index === activeIndex ? 20 : 8,
                 },
               ]}
@@ -189,7 +212,7 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
         onScroll={handleScroll}
         scrollEventThrottle={16}
         decelerationRate="fast"
-        snapToInterval={BANNER_WIDTH}
+        snapToInterval={BANNER_WIDTH + 24}
         snapToAlignment="start"
         contentContainerStyle={[
           styles.scrollContent,
@@ -199,28 +222,114 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
           }
         ]}
       >
-        {banners.map((banner, index) => (
-          <TouchableOpacity
-            key={banner.id}
-            activeOpacity={0.9}
-            onPress={() => handleBannerPress(banner)}
-            style={styles.bannerCard}
-          >
-            <Image
-              source={banner.image}
-              style={[
-                styles.bannerImage,
-                { backgroundColor: isDark ? '#2D3748' : '#f8f9fa' }
-              ]}
-              contentFit="cover"
-              transition={300}
-            />
-          </TouchableOpacity>
-        ))}
+        {banners.map((banner, index) => {
+
+          if (banner.id === 'backup-wallet') {
+            // 第一张轮播图：备份钱包
+            return (
+              <TouchableOpacity
+                key={banner.id}
+                activeOpacity={0.9}
+                onPress={() => handleBannerPress(banner)}
+                style={styles.bannerCard}
+              >
+                <View style={styles.backupWalletCard}>
+                  {/* 左侧文字和按钮 */}
+                  <View style={styles.backupWalletContent}>
+                    <ThemedText style={styles.backupWalletTitle}>
+                      备份钱包，确保资产安全
+                    </ThemedText>
+                    <TouchableOpacity
+                      style={styles.backupWalletButton}
+                      onPress={() => {
+                        if (onOpenAccountsModal) {
+                          onOpenAccountsModal();
+                        }
+                      }}
+                    >
+                      <ThemedText style={styles.backupWalletButtonText}>
+                        立即备份
+                      </ThemedText>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* 右侧图片 */}
+                  <View style={styles.backupWalletImageContainer}>
+                    <Image
+                      source={require('../assets/img/safe1.png')}
+                      style={styles.backupWalletImage}
+                      contentFit="contain"
+                    />
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          } else if (banner.id === 'exclusive-benefits') {
+            // 第二张轮播图：KYC认证
+            return (
+              <View
+                key={banner.id}
+                style={styles.bannerCard}
+              >
+                <LinearGradient
+                  colors={['rgba(12, 12, 9, 1)', 'rgba(33, 68, 125, 1)']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.kycCard}
+                >
+                  {/* 左侧文本内容 */}
+                  <View style={styles.kycContent}>
+                    <ThemedText style={styles.kycTitle}>专属福利来袭</ThemedText>
+                    <ThemedText style={styles.kycSubtitle}>完成KYC认证, 100枚Lif代币直接领!</ThemedText>
+                    <ThemedText style={styles.kycDescription}>仅限前80万用户, 先完成先得!</ThemedText>
+
+                    {/* GO按钮 */}
+                    <TouchableOpacity
+                      style={styles.kycGoButton}
+                      activeOpacity={0.8}
+                      onPress={() => handleBannerPress(banner)}
+                    >
+                      <ThemedText style={styles.kycGoButtonText}>GO</ThemedText>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* 右侧图片 */}
+                  <View style={styles.kycImageContainer}>
+                    <Image
+                      source={require('../assets/img/lun2.png')}
+                      style={styles.kycImage}
+                      contentFit="cover"
+                    />
+                  </View>
+                </LinearGradient>
+              </View>
+            );
+          } else {
+            // 默认轮播图
+            return (
+              <TouchableOpacity
+                key={banner.id}
+                activeOpacity={0.9}
+                onPress={() => handleBannerPress(banner)}
+                style={styles.bannerCard}
+              >
+                <Image
+                  source={banner.image}
+                  style={[
+                    styles.bannerImage,
+                    { backgroundColor: isDark ? '#2D3748' : '#f8f9fa' }
+                  ]}
+                  contentFit="cover"
+                  transition={300}
+                />
+              </TouchableOpacity>
+            );
+          }
+        })}
       </ScrollView>
 
       {/* 显示页面指示器 */}
-      {/* {banners.length > 1 && renderDots()} */}
+      {banners.length > 1 && renderDots()}
 
       {/* 详情弹窗 */}
       <Modal
@@ -292,26 +401,24 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
                     <CustomButton
                       title={selectedBanner.buttonText}
                       onPress={() => {
-                        console.log('Button pressed for banner ID:', selectedBanner.id);
-                        if (selectedBanner.id === 'kyc-airdrop') {
+                        if (selectedBanner.id === 'exclusive-benefits') {
+                          // 对于专属福利活动，跳转到KYC认证链接
+                          handleKycLinkPress();
+                        } else if (selectedBanner.id === 'kyc-airdrop') {
                           // 对于KYC活动，显示钱包验证信息而不是KYC表单
-                          console.log('Showing wallet verification for KYC');
                           setShowWalletVerification(true);
                         } else if (selectedBanner.id === 'nft-launch') {
                           // 对于NFT首发活动，跳转到NFT页面
-                          console.log('Navigating to NFT page');
                           handleModalClose();
                           // 添加小延迟确保模态框完全关闭后再跳转
                           setTimeout(() => {
                             try {
                               router.push('/(tabs)/nft');
-                              console.log('Navigation successful');
                             } catch (error) {
                               console.error('Navigation failed:', error);
                               // 备用跳转方法
                               try {
                                 router.replace('/(tabs)/nft');
-                                console.log('Fallback navigation successful');
                               } catch (fallbackError) {
                                 console.error('Fallback navigation also failed:', fallbackError);
                               }
@@ -319,7 +426,6 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
                           }, 100);
                         } else {
                           // 其他活动的处理
-                          console.log('Button pressed for:', selectedBanner.link);
                         }
                       }}
                       variant="primary"
@@ -339,7 +445,8 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginVertical: 15,
+    marginTop: -10,
+    marginBottom: 0,
   },
   scrollContent: {
     // paddingHorizontal will be set dynamically
@@ -347,7 +454,7 @@ const styles = StyleSheet.create({
   bannerCard: {
     width: BANNER_WIDTH,
     height: BANNER_HEIGHT,
-    marginHorizontal: 0, // 移除水平边距
+    marginHorizontal: 12, // 添加12px水平边距，让轮播图居中
     borderRadius: 12,
     overflow: 'hidden',
     backgroundColor: 'transparent',
@@ -361,8 +468,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 15,
-    marginTop: 5,
+    paddingVertical: 0,
+    marginTop: 0,
   },
   dotTouchable: {
     padding: 5,
@@ -424,5 +531,124 @@ const styles = StyleSheet.create({
     marginTop: 20,
     paddingVertical: 12, // 增加垂直内边距
     minHeight: 48, // 确保按钮有足够的高度
+  },
+
+  // 备份钱包轮播图样式
+  backupWalletCard: {
+    backgroundColor: '#f8f9fa',
+    borderRadius: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: 104,
+    width: '100%',
+  },
+  backupWalletContent: {
+    flex: 1,
+    paddingRight: 15,
+  },
+  backupWalletTitle: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#1a1a1a',
+    marginBottom: 12,
+    lineHeight: 16,
+  },
+  backupWalletButton: {
+    backgroundColor: '#1a1a1a',
+    borderRadius: 28,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    width: 80,
+  },
+  backupWalletButtonText: {
+    color: '#fff',
+    fontSize: 9,
+    fontWeight: '600',
+    marginRight: 3,
+  },
+  backupWalletImageContainer: {
+    width: 100,
+    height: 100,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backupWalletImage: {
+    width: '100%',
+    height: '100%',
+  },
+
+  // KYC认证轮播图样式
+  kycCard: {
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: 104,
+    width: '100%',
+  },
+  kycContent: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingRight: 12,
+    paddingTop: 5,
+  },
+  kycTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginBottom: 4,
+    lineHeight: 18,
+  },
+  kycSubtitle: {
+    fontSize: 11,
+    color: '#FFFFFF',
+    marginBottom: 2,
+    lineHeight: 15,
+  },
+  kycDescription: {
+    fontSize: 9,
+    color: '#FFFFFF',
+    marginBottom: 8,
+    lineHeight: 13,
+  },
+  kycGoButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 1,
+    alignSelf: 'flex-start',
+    minWidth: 40,
+    alignItems: 'center',
+  },
+  kycGoButtonText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#000000',
+  },
+  kycImageContainer: {
+    width: 80,
+    height: 80,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  kycImage: {
+    width: '100%',
+    height: '100%',
   },
 });

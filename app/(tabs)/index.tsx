@@ -1,4 +1,4 @@
-import { StyleSheet, ScrollView, View, Alert, Modal, TextInput, TouchableOpacity, Animated, Platform, RefreshControl, Share } from 'react-native';
+import { StyleSheet, ScrollView, View, Alert, Modal, TextInput, TouchableOpacity, Animated, Platform, RefreshControl, Share, FlatList } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ToastManager } from '../../utils/toast';
@@ -32,12 +32,13 @@ import QRCode from 'react-native-qrcode-svg';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { getCardStyle, getTextStyle, getButtonStyle, getMonospaceFont, getScrollViewProps } from '@/utils/platformStyles';
 import { useAndroidFadeIn, useAndroidRefreshAnimation } from '@/utils/androidAnimations';
-import { ActivityBanner } from '@/components/ActivityBanner';
-import { ACTIVITY_BANNERS } from '@/constants/banners';
 import { getCryptoPrices, formatCNYPrice, calculateTokenValueCNY, type CryptoPrice } from '@/utils/cryptoPrice';
 import { Invitation, shouldShowInvitation, shouldShowInvitationForAddress } from '@/components/Invitation';
 import { Asset } from 'expo-asset';
 import * as Sharing from 'expo-sharing';
+import Svg, { Path, Rect, Circle } from 'react-native-svg';
+import { ActivityBanner } from '@/components/ActivityBanner';
+import { ACTIVITY_BANNERS } from '@/constants/banners';
 // 使用全局钱包地址，不再硬编码
 const STORAGE_KEY = 'imported_tokens';
 
@@ -70,6 +71,7 @@ export default function HomeScreen() {
   const [hardwareWalletModalVisible, setHardwareWalletModalVisible] = useState(false);
   const [walletTypeModalVisible, setWalletTypeModalVisible] = useState(false);
   const [accountsModalVisible, setAccountsModalVisible] = useState(false);
+  const [fromBackupButton, setFromBackupButton] = useState(false);
   const [createAccountModalVisible, setCreateAccountModalVisible] = useState(false);
   const [createMnemonicModalVisible, setCreateMnemonicModalVisible] = useState(false);
   const [qrCodeModalVisible, setQrCodeModalVisible] = useState(false);
@@ -92,8 +94,25 @@ export default function HomeScreen() {
     data: any;
   } | null>(null);
 
+  // NFT相关状态
+  const [activeNFTTab, setActiveNFTTab] = useState<'assets' | 'nft'>('assets');
+  const [collections, setCollections] = useState<any[]>([]);
+  const [userNFTs, setUserNFTs] = useState<any[]>([]);
+  const [loadingCollections, setLoadingCollections] = useState(false);
+  const [loadingNFTs, setLoadingNFTs] = useState(false);
+  const [refreshingCollections, setRefreshingCollections] = useState(false);
+  const [refreshingNFTs, setRefreshingNFTs] = useState(false);
+  const [selectedCollection, setSelectedCollection] = useState<any>(null);
+  const [selectedNFT, setSelectedNFT] = useState<any>(null);
+  const [purchaseModalVisible, setPurchaseModalVisible] = useState(false);
+  const [detailModalVisible, setDetailModalVisible] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
+
   // 更多菜单弹窗
   const [moreMenuVisible, setMoreMenuVisible] = useState(false);
+  const [chainDropdownVisible, setChainDropdownVisible] = useState(false);
+  const [balanceVisible, setBalanceVisible] = useState(true);
+  const [transactionHistoryModalVisible, setTransactionHistoryModalVisible] = useState(false);
 
   // 监听密码设置弹窗状态变化
   useEffect(() => {
@@ -116,6 +135,7 @@ export default function HomeScreen() {
   const isInitialLoad = useRef(true);
   const isMounted = useRef(true);
   const transactionHistoryRef = useRef<any>(null);
+  const scrollViewRef = useRef<ScrollView>(null);
   const refreshIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const animationTimeoutsRef = useRef<NodeJS.Timeout[]>([]);
 
@@ -270,6 +290,7 @@ export default function HomeScreen() {
       // 检查代币是否已存在
       const allTokensForChain = getAllTokensForChain(selectedChain);
       const tokenExists = allTokensForChain.some(token =>
+        token.address && importedTokenInfo.address &&
         token.address.toLowerCase() === importedTokenInfo.address.toLowerCase()
       );
 
@@ -291,26 +312,30 @@ export default function HomeScreen() {
       }
 
       // 更新自定义代币列表
-      const updatedCustomTokens = { ...customTokens };
-      if (!updatedCustomTokens[selectedChain]) {
-        updatedCustomTokens[selectedChain] = [];
-      }
-      updatedCustomTokens[selectedChain].push(importedTokenInfo);
+      if (importedTokenInfo.address) {
+        const updatedCustomTokens = { ...customTokens };
+        if (!updatedCustomTokens[selectedChain]) {
+          updatedCustomTokens[selectedChain] = [];
+        }
+        updatedCustomTokens[selectedChain].push(importedTokenInfo);
 
-      // 保存到本地存储
-      await saveCustomTokens(updatedCustomTokens);
-      setCustomTokens(updatedCustomTokens);
+        // 保存到本地存储
+        await saveCustomTokens(updatedCustomTokens);
+        setCustomTokens(updatedCustomTokens);
+      }
 
       // 获取余额并更新代币列表
-      const balance = await getTokenBalance(selectedChain, importedTokenInfo.address, currentAddress, importedTokenInfo.decimals);
+      if (importedTokenInfo.address) {
+        const balance = await getTokenBalance(selectedChain, importedTokenInfo.address, currentAddress, importedTokenInfo.decimals);
 
-      setTokens(prev => ({
-        ...prev,
-        [selectedChain]: [
-          ...prev[selectedChain],
-          { ...importedTokenInfo, balance }
-        ]
-      }));
+        setTokens(prev => ({
+          ...prev,
+          [selectedChain]: [
+            ...prev[selectedChain],
+            { ...importedTokenInfo, balance }
+          ]
+        }));
+      }
 
       // 使用动画关闭弹窗
       hideModalAnimation(() => {
@@ -1701,18 +1726,6 @@ export default function HomeScreen() {
     setHardwareWalletModalVisible(true);
   };
 
-  // 进入测试钱包
-  const handleEnterTestWallet = () => {
-    setWalletMode('hardware'); // 设置钱包模式为硬件
-    setWalletConnected(true);
-    setHardwareWalletModalVisible(false);
-    ToastManager.success({
-      title: '🎉 连接成功',
-      message: '已连接到测试钱包，开始体验功能',
-      duration: 3000,
-    });
-  };
-
   // 跳转社交页面
   const handleTrySocial = () => {
     setHardwareWalletModalVisible(false);
@@ -1781,10 +1794,136 @@ export default function HomeScreen() {
     }
   };
 
+  // NFT相关函数
+  const fetchCollections = async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshingCollections(true);
+    } else {
+      setLoadingCollections(true);
+    }
+
+    try {
+      const response = await fetch('https://life-mainnet.com/nft/v1/wallet/collections/active', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Wallet-Address': currentAddress || '',
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log('首页NFT API响应:', data);
+        if (data.success) {
+          console.log('首页NFT集合数据:', data.data.collections);
+          setCollections(data.data.collections || []);
+        } else {
+          console.log('首页NFT API返回失败:', data.message);
+        }
+      } else {
+        console.log('首页NFT API请求失败:', response.status);
+      }
+    } catch (error) {
+      console.error('获取NFT集合失败:', error);
+    } finally {
+      setLoadingCollections(false);
+      setRefreshingCollections(false);
+    }
+  };
+
+  const fetchUserNFTs = async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshingNFTs(true);
+    } else {
+      setLoadingNFTs(true);
+    }
+
+    try {
+      const response = await fetch(`https://api.lifechain.network/api/nft/user-nfts?wallet_address=${currentAddress}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${currentAddress}`,
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setUserNFTs(data.nfts || []);
+      }
+    } catch (error) {
+      console.error('获取用户NFT失败:', error);
+    } finally {
+      setLoadingNFTs(false);
+      setRefreshingNFTs(false);
+    }
+  };
+
+  // NFT渲染组件
+  const renderCollectionCard = ({ item }: { item: any }) => (
+    <TouchableOpacity
+      style={styles.nftCollectionCard}
+      onPress={() => {
+        setSelectedCollection(item);
+        setPurchaseModalVisible(true);
+      }}
+    >
+      <View style={styles.nftImageContainer}>
+        <Image
+          source={{ uri: item.image_url || 'https://via.placeholder.com/300' }}
+          style={styles.nftCollectionImage}
+          resizeMode="cover"
+        />
+      </View>
+      <View style={styles.nftCollectionInfo}>
+        <ThemedText style={styles.nftCollectionName} numberOfLines={1}>
+          {item.name}
+        </ThemedText>
+        <ThemedText style={styles.nftCollectionPrice}>
+          {item.price && parseFloat(item.price).toFixed(3)} USDT
+        </ThemedText>
+        <View style={styles.nftCollectionStats}>
+          <ThemedText style={styles.nftCollectionStat}>
+            剩余: {item.available_supply}/{item.total_supply}
+          </ThemedText>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+
+  const renderUserNFTCard = ({ item }: { item: any }) => (
+    <TouchableOpacity
+      style={styles.nftCard}
+      onPress={() => {
+        setSelectedNFT(item);
+        setDetailModalVisible(true);
+      }}
+    >
+      <View style={styles.nftImageContainer}>
+        <Image
+          source={{ uri: item.image_url || 'https://via.placeholder.com/300' }}
+          style={styles.nftImage}
+          resizeMode="cover"
+        />
+      </View>
+      <View style={styles.nftInfo}>
+        <ThemedText style={styles.nftName} numberOfLines={1}>
+          {item.collection_name} #{item.sequence_id}
+        </ThemedText>
+        <ThemedText style={styles.nftDesc} numberOfLines={2}>
+          {item.collection_description}
+        </ThemedText>
+      </View>
+    </TouchableOpacity>
+  );
+
   // 监听地址变化，获取推荐人信息
   useEffect(() => {
     if (currentAddress && isWalletAvailable) {
       fetchUserReferrerInfo();
+      // 获取NFT数据
+      fetchCollections();
+      fetchUserNFTs();
     }
   }, [currentAddress, isWalletAvailable]);
 
@@ -1799,6 +1938,7 @@ export default function HomeScreen() {
 
 
       <ScrollView
+        ref={scrollViewRef}
         style={styles.content}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -1849,367 +1989,464 @@ export default function HomeScreen() {
             ],
           }}
         >
-          {/* Life Wallet 标题 - 在Card外面 */}
-          <View style={styles.walletTitleSection}>
-            <View style={styles.walletTitleContainer}>
-              <View style={styles.titleLeftContainer}>
-                <Ionicons name="wallet-outline" size={20} color="#8b5cf6" />
-                <ThemedText style={[styles.sectionTitle, { color: isDark ? '#fff' : '#333' }]}>
-                  Life Wallet
-                </ThemedText>
+          {/* 用户头像区域 */}
+          <View style={styles.userAvatarSection}>
+            <View style={styles.userAvatarContainer}>
+              <View style={styles.leftSection}>
+                <TouchableOpacity
+                  onPress={() => {
+                    console.log('More button clicked');
+                    setMoreMenuVisible(true);
+                  }}
+                  style={styles.userAvatar}
+                >
+                  <View style={styles.customGridIcon}>
+                    <View style={styles.gridRow}>
+                      <View style={styles.gridSquare} />
+                      <View style={styles.gridSquare} />
+                    </View>
+                    <View style={styles.gridRow}>
+                      <View style={styles.gridSquare} />
+                      <View style={styles.gridSquare} />
+                    </View>
+                  </View>
+                </TouchableOpacity>
+                <View style={styles.searchContainer}>
+                  <Ionicons name="search" size={11} color="#788180" style={styles.searchIcon} />
+                  <ThemedText style={styles.searchPlaceholder}>ETH/USDT</ThemedText>
+                </View>
+                <TouchableOpacity
+                  style={styles.copyIconContainer}
+                  onPress={() => setScannerModalVisible(true)}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.scanIconWrapper}>
+                    <Ionicons name="scan" size={14} color="#0A130F" weight="bold" />
+                  </View>
+                </TouchableOpacity>
               </View>
-              <View style={styles.titleRightContainer}>
+              <View style={styles.userAvatarActions}>
                 <TouchableOpacity
                   onPress={() => setShareTypeModalVisible(true)}
                   onLongPress={openShareSettings}
-                  style={styles.shareButton}
+                  style={styles.shareButtonWrapper}
                 >
-                  <Ionicons name="share-social" size={20} color={isDark ? '#fff' : '#333'} />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => setMoreMenuVisible(true)}
-                  style={styles.moreButton}
-                >
-                  <ThemedText style={[styles.moreButtonText, { color: isDark ? '#fff' : '#333' }]}>
-                    账户管理
-                  </ThemedText>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-
-          {/* 活动横幅容器 */}
-          <View style={styles.activityBannerContainer}>
-            <ActivityBanner
-              banners={ACTIVITY_BANNERS}
-              autoPlayInterval={5000}
-              currentWalletAddress={currentAddress}
-              walletName={walletMode === 'internal' ? (getAccount(currentAddress)?.name || '内部钱包') : '硬件钱包'}
-            />
-          </View>
-
-          {/* 链选择 */}
-          <View style={[styles.chainCard, { backgroundColor: isDark ? '#2D3748' : '#fff' }]}>
-            {/* 总资产估值 */}
-            {loadingBalances ? (
-              <View style={styles.totalAssetsSection}>
-                <View style={styles.totalAssetsContent}>
-                  <LoadingSpinner
-                    size="small"
-                    color="#8b5cf6"
-                    variant="modern"
-                    showText={false}
-                  />
-                  <ThemedText style={[styles.totalAssetsLabel, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                    账户多链资产总值计算中...
-                  </ThemedText>
-                </View>
-              </View>
-            ) : cryptoPrices.BNB && cryptoPrices.ETH && cryptoPrices.LIFE && (
-              <View style={styles.totalAssetsSection}>
-                <View style={styles.totalAssetsContent}>
-                  <Ionicons name="wallet" size={20} color="#8b5cf6" />
-                  <ThemedText style={[styles.totalAssetsLabel, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                    账户多链资产总值:
-                  </ThemedText>
-                  <ThemedText style={[styles.totalAssetsValue, { color: isDark ? '#fff' : '#333' }]}>
-                    ≈ {formatCNYPrice(calculateTotalAssetsCNY())}
-                  </ThemedText>
-                </View>
-              </View>
-            )}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chainSelector}>
-              {chainList.map((chain) => (
-                <TouchableOpacity
-                  key={chain.key}
-                  style={[
-                    styles.chainOption,
-                    {
-                      backgroundColor: selectedChain === chain.key
-                        ? (Platform.OS === 'android' ? chain.color : (isDark ? chain.color + '40' : chain.color + '20'))
-                        : (isDark ? '#4A5568' : '#F7FAFC'),
-                      borderColor: selectedChain === chain.key ? chain.color : 'transparent',
-                      borderWidth: selectedChain === chain.key ? 2 : 1,
-                    }
-                  ]}
-                  onPress={() => setSelectedChain(chain.key)}
-                >
-                  <Image
-                    source={getChainImage(chain.key)}
-                    style={styles.chainOptionImage}
-                    contentFit="contain"
-                  />
-                  <ThemedText style={[styles.chainOptionText, {
-                    color: selectedChain === chain.key
-                      ? (Platform.OS === 'android' ? '#FFFFFF' : chain.color)
-                      : (isDark ? '#CBD5E0' : '#718096')
-                  }]}>
-                    {chain.symbol}
-                  </ThemedText>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-
-          <View style={[styles.walletCard, { backgroundColor: isDark ? '#2D3748' : '#fff' }]}>
-            <View style={styles.walletInfo}>
-              {/* 地址部分 */}
-              {isWalletAvailable && (
-                <>
-                  {/* 硬件钱包已连接状态 */}
-
-                  {/* 地址信息 */}
-                  <View style={styles.addressSection}>
-                    <View style={styles.addressHeader}>
-                      <Ionicons name="hardware-chip" size={20} color={isDark ? '#CBD5E0' : '#718096'} />
-                      <ThemedText style={[styles.addressLabel, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                        {walletMode === 'hardware' ? '硬件钱包地址' : `内部钱包账户 - ${getAccount(currentAddress)?.name || '未命名'}`}
-                      </ThemedText>
-                    </View>
-
-                    <View style={styles.addressContainer}>
-                      <ThemedText style={[styles.addressText, { color: isDark ? '#fff' : '#333' }]}>
-                        {formatAddress(currentAddress)}
-                      </ThemedText>
-                      <View style={styles.addressActions}>
-                        <CustomButton
-                          onPress={copyAddress}
-                          variant="transparent"
-                          size="small"
-                          style={styles.copyButton}
-                          icon={
-                            <Ionicons
-                              name="copy-outline"
-                              size={16}
-                              color={isDark ? '#fff' : '#4A5568'}
-                            />
-                          }
-                        />
-                        <CustomButton
-                          onPress={() => setQrCodeModalVisible(true)}
-                          variant="transparent"
-                          size="small"
-                          style={styles.qrButton}
-                          icon={
-                            <Ionicons
-                              name="qr-code-outline"
-                              size={16}
-                              color={isDark ? '#fff' : '#4A5568'}
-                            />
-                          }
-                        />
-                      </View>
-                    </View>
-
-                    <ThemedText style={[styles.fullAddress, { color: isDark ? '#718096' : '#A0AEC0' }]}>
-                      {currentAddress}
-                    </ThemedText>
+                  <View style={styles.shareIconWrapper}>
+                    <Ionicons name="share-social-outline" size={16} color="#0A130F" weight="bold" />
                   </View>
-                </>
-              )}
+                </TouchableOpacity>
 
-              {!isWalletAvailable && (
-                <View style={styles.disconnectedSection}>
-                  <Ionicons name="wifi-outline" size={48} color={isDark ? '#718096' : '#A0AEC0'} />
-                  <ThemedText style={[styles.disconnectedTitle, { color: isDark ? '#718096' : '#A0AEC0' }]}>
-                    钱包未连接
-                  </ThemedText>
-                  <ThemedText style={[styles.disconnectedText, { color: isDark ? '#4A5568' : '#CBD5E0' }]}>
-                    请先连接钱包以查看地址和余额
-                  </ThemedText>
-                </View>
-              )}
-
-              {/* 余额部分 */}
-              <View style={styles.balanceSection}>
-                <View style={styles.balanceHeader}>
-                  <Image
-                    source={getChainImage(selectedChain)}
-                    style={styles.balanceChainImage}
-                    contentFit="contain"
-                  />
-                  <ThemedText style={[styles.balanceLabel, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                    {walletMode === 'hardware' ? `${currentChain.name} 资产总值` : `${getAccount(currentAddress)?.name || '未命名'} 资产总值`}
-                  </ThemedText>
-                </View>
-
-                {loadingBalances && isWalletAvailable ? (
-                  <View style={styles.balanceLoadingContainer}>
-                    <LoadingSpinner
-                      size="small"
-                      color={currentChain.color}
-                      variant="modern"
-                      showText={true}
-                      text="加载中..."
-                    />
-                  </View>
-                ) : (
-                  <Animated.View
-                    style={{
-                      opacity: balanceOpacity,
-                      transform: [{ translateY: balanceTranslateY }],
-                    }}
+                {/* 链切换按钮 */}
+                <View style={styles.chainButtonContainer}>
+                  <TouchableOpacity
+                    style={styles.chainButtonWrapper}
+                    onPress={() => setChainDropdownVisible(!chainDropdownVisible)}
                   >
-                    <View style={styles.walletBalanceContainer}>
-                      <View style={styles.balanceAmountContainer}>
-                        <ThemedText style={[styles.balanceAmount, { color: isWalletAvailable ? currentChain.color : '#718096' }]}>
-                          {isWalletAvailable && balancesLoaded ? formatCNYPrice(displayValue) : '查询中...'}
-                        </ThemedText>
-                      </View>
+                    <View style={styles.chainIconWrapper}>
+                      <Image
+                        source={getChainImage(selectedChain)}
+                        style={styles.chainIconImage}
+                        contentFit="contain"
+                      />
                     </View>
-                  </Animated.View>
-                )}
+                  </TouchableOpacity>
 
-                <ThemedText style={[styles.lastUpdate, { color: isDark ? '#718096' : '#A0AEC0' }]}>
-                  {isWalletAvailable ? `最后更新: ${formatUpdateTime(lastUpdate)}` : '钱包未连接'}
-                </ThemedText>
+                  {chainDropdownVisible && (
+                    <View style={styles.chainDropdownMenu}>
+                      {chainList.map((chain) => (
+                        <TouchableOpacity
+                          key={chain.key}
+                          style={[
+                            styles.chainDropdownItem,
+                            selectedChain === chain.key && styles.chainDropdownItemSelected
+                          ]}
+                          onPress={() => {
+                            setSelectedChain(chain.key);
+                            setChainDropdownVisible(false);
+                          }}
+                        >
+                          <Image
+                            source={getChainImage(chain.key)}
+                            style={styles.chainDropdownItemImage}
+                            contentFit="contain"
+                          />
+                          <ThemedText style={[
+                            styles.chainDropdownItemText,
+                            selectedChain === chain.key && styles.chainDropdownItemTextSelected
+                          ]}>
+                            {chain.symbol}
+                          </ThemedText>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+                </View>
               </View>
             </View>
           </View>
-        </Animated.View>
 
-        {/* 分割线 */}
-        <View style={[styles.divider, { backgroundColor: isDark ? '#4A5568' : '#E2E8F0' }]} />
-
-        {/* 资产管理 */}
-        <View style={styles.assetHeader}>
-          <View style={styles.assetTitleContainer}>
-            <Ionicons name="wallet-outline" size={20} color="#8b5cf6" />
-            <ThemedText style={[styles.sectionTitle, { color: isDark ? '#fff' : '#333' }]}>
-              币种
-            </ThemedText>
-          </View>
-          <View style={styles.assetButtons}>
-            <PrimaryButton
-              title="导入代币"
-              onPress={() => setImportModalVisible(true)}
-              disabled={!isWalletAvailable}
-              backgroundColor={isWalletAvailable ? currentChain.color : '#718096'}
-              style={styles.importButton}
-              size="medium"
-              borderRadius={20}
-              icon={<Ionicons name="add-circle" size={18} color="white" />}
-            />
-
-
-          </View>
-        </View>
-
-        {/* 代币列表 */}
-        {isWalletAvailable ? (
-          loadingBalances ? (
-            <View style={[styles.tokenCard, { backgroundColor: isDark ? '#2D3748' : '#fff' }]}>
-              <LoadingSpinner
-                size="medium"
-                color={currentChain.color}
-                variant="modern"
-                showText={true}
-                text="正在加载代币余额..."
-              />
+          {/* 新的钱包余额显示区域 */}
+          <View style={styles.newWalletBalanceSection}>
+            <View style={styles.walletBalanceHeader}>
+              <ThemedText style={styles.walletBalanceTitle}>
+                我的钱包
+              </ThemedText>
+              <Ionicons name="chevron-down" size={16} color="#000" />
             </View>
-          ) : !balancesLoaded ? (
-            <View style={[styles.tokenCard, { backgroundColor: isDark ? '#2D3748' : '#fff' }]}>
-              <LoadingSpinner
-                size="medium"
-                color={currentChain.color}
-                variant="modern"
-                showText={true}
-                text="准备加载余额..."
-              />
+
+            <View style={styles.walletBalanceContent}>
+              <View style={styles.balanceDisplayContainer}>
+                <ThemedText style={styles.newBalanceAmount}>
+                  {balanceVisible ? formatCNYPrice(displayValue) : '****'}
+                </ThemedText>
+                <TouchableOpacity
+                  style={styles.eyeIconContainer}
+                  onPress={() => setBalanceVisible(!balanceVisible)}
+                >
+                  <Ionicons
+                    name={balanceVisible ? "eye" : "eye-off"}
+                    size={20}
+                    color="#999"
+                  />
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity style={styles.rechargeButton}>
+                <ThemedText style={styles.rechargeButtonText}>
+                  去充值
+                </ThemedText>
+              </TouchableOpacity>
             </View>
-          ) : currentTokens.length === 0 ? (
-            <View style={[styles.emptyCard, { backgroundColor: isDark ? '#2D3748' : '#fff' }]}>
-              <View style={styles.emptyContainer}>
-                <Ionicons name="document-text-outline" size={48} color={isDark ? '#718096' : '#A0AEC0'} />
-                <ThemedText style={[styles.emptyText, { color: isDark ? '#718096' : '#A0AEC0' }]}>
-                  暂无代币数据
-                </ThemedText>
-                <ThemedText style={[styles.emptySubtext, { color: isDark ? '#4A5568' : '#CBD5E0' }]}>
-                  请检查网络连接或稍后重试
-                </ThemedText>
+          </View>
+
+          {/* 功能按钮区域 */}
+          <View style={styles.functionButtonsSection}>
+            <View style={styles.functionButtonsContainer}>
+              {/* 转账按钮 */}
+              <TouchableOpacity
+                style={styles.functionButton}
+                onPress={() => setTransferModalVisible(true)}
+              >
+                <View style={styles.functionButtonIcon}>
+                  <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <Path
+                      d="M7 6L4 9.27273H20M17 18L20 14.7273H4"
+                      stroke="#0A130F"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <Path
+                      d="M17 17.9998L20 14.7271H4"
+                      stroke="#21C161"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                </View>
+                <ThemedText style={styles.functionButtonText}>转账</ThemedText>
+              </TouchableOpacity>
+
+              {/* 收款按钮 */}
+              <TouchableOpacity
+                style={styles.functionButton}
+                onPress={() => setQrCodeModalVisible(true)}
+              >
+                <View style={styles.functionButtonIcon}>
+                  <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <Path
+                      d="M8.48 12.9599L4 12.9601L12.32 20L20 12.9601H16.16V4.00024L8.48 4V12.9599Z"
+                      stroke="#0A130F"
+                      strokeWidth="1.8"
+                      strokeLinejoin="round"
+                    />
+                    <Path
+                      d="M4 12.9602L12.32 20.0001L20 12.9602"
+                      stroke="#21C161"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                </View>
+                <ThemedText style={styles.functionButtonText}>收款</ThemedText>
+              </TouchableOpacity>
+
+              {/* 交易历史按钮 */}
+              <TouchableOpacity
+                style={styles.functionButton}
+                onPress={() => {
+                  // 打开交易历史弹框
+                  setTransactionHistoryModalVisible(true);
+                }}
+              >
+                <View style={styles.functionButtonIcon}>
+                  <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <Path
+                      d="M21.0047 12C21.0047 16.9706 16.9742 21 12.0023 21C7.03048 21 3 16.9706 3 12C3 7.02944 7.03048 3 12.0023 3C15.3345 3 18.2438 4.80989 19.8003 7.5M18.5351 12.9877L20.7857 10.7377L23.0363 12.9877"
+                      stroke="#0A130F"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <Path
+                      d="M14.875 14.3291L11.5 13.2041V8.5"
+                      stroke="#21C161"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                </View>
+                <ThemedText style={styles.functionButtonText}>交易历史</ThemedText>
+              </TouchableOpacity>
+
+              {/* 更多按钮 */}
+              <TouchableOpacity
+                style={styles.functionButton}
+                onPress={() => setMoreMenuVisible(true)}
+              >
+                <View style={styles.functionButtonIcon}>
+                  <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <Rect
+                      x="4.00007"
+                      y="5.24292"
+                      width="6"
+                      height="6"
+                      rx="1"
+                      stroke="#0A130F"
+                      strokeWidth="1.6"
+                    />
+                    <Rect
+                      x="17.0001"
+                      y="4.00024"
+                      width="6"
+                      height="6"
+                      rx="1"
+                      transform="rotate(45 17.0001 4.00024)"
+                      stroke="#0A130F"
+                      strokeWidth="1.6"
+                    />
+                    <Rect
+                      x="14.0001"
+                      y="14.2429"
+                      width="6"
+                      height="6"
+                      rx="1"
+                      stroke="#0A130F"
+                      strokeWidth="1.6"
+                    />
+                    <Path
+                      d="M4.00007 17.0002C4.00007 15.3434 5.34321 14.0002 7.00007 14.0002V14.0002C8.65692 14.0002 10.0001 15.3434 10.0001 17.0002V17.0002C10.0001 18.6571 8.65692 20.0002 7.00007 20.0002V20.0002C5.34321 20.0002 4.00007 18.6571 4.00007 17.0002V17.0002Z"
+                      stroke="#21C161"
+                      strokeWidth="1.6"
+                    />
+                  </Svg>
+                </View>
+                <ThemedText style={styles.functionButtonText}>更多</ThemedText>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* 轮播图容器 */}
+          <ActivityBanner
+            banners={ACTIVITY_BANNERS}
+            autoPlayInterval={5000}
+            currentWalletAddress={currentAddress || ''}
+            walletName="我的钱包"
+            onOpenAccountsModal={() => {
+              setFromBackupButton(true);
+              setAccountsModalVisible(true);
+            }}
+          />
+
+          {/* 资产模块 */}
+          <View style={styles.assetsModule}>
+            {/* 标签页切换 */}
+            <View style={styles.assetsTabs}>
+              <View style={styles.assetsTabsLeft}>
+                <TouchableOpacity
+                  style={[styles.assetsTab, activeNFTTab === 'assets' ? styles.assetsTabActive : null]}
+                  onPress={() => setActiveNFTTab('assets')}
+                >
+                  <ThemedText style={activeNFTTab === 'assets' ? styles.assetsTabTextActive : styles.assetsTabText}>资产</ThemedText>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.assetsTab, activeNFTTab === 'nft' ? styles.assetsTabActive : null]}
+                  onPress={() => setActiveNFTTab('nft')}
+                >
+                  <ThemedText style={activeNFTTab === 'nft' ? styles.assetsTabTextActive : styles.assetsTabText}>NFT</ThemedText>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.assetsTabsRight}>
+                <TouchableOpacity style={styles.searchIcon}>
+                  <Ionicons name="search-outline" size={20} color="#000" />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.addIcon}
+                  onPress={() => setImportModalVisible(true)}
+                >
+                  <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <Circle cx="15.5" cy="12.5" r="7.7" fill="white" stroke="#0A130F" strokeWidth="1.6" />
+                    <Path d="M11.7222 12.5L19.2778 12.5" stroke="#0A130F" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    <Path d="M15.5 8.72223L15.5 16.2778" stroke="#0A130F" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </Svg>
+                </TouchableOpacity>
               </View>
             </View>
-          ) : (
-            <Animated.View
-              style={{
-                opacity: tokenListOpacity,
-                transform: [{ translateY: tokenListTranslateY }],
-              }}
-            >
-              {currentTokens.map((token, index) => (
-                <View key={index} style={[styles.tokenCard, { backgroundColor: isDark ? '#2D3748' : '#fff' }]}>
-                  <View style={styles.tokenRow}>
-                    <View style={styles.tokenInfo}>
-                      <View style={[styles.tokenIcon, {
-                        backgroundColor: getTokenImageSmart(token) ? currentChain.color + '20' : (isDark ? '#2D3748' : '#F7FAFC')
-                      }]}>
+
+            {/* 分割线 */}
+            <View style={styles.assetsDivider} />
+
+            {/* 内容区域 */}
+            {activeNFTTab === 'assets' ? (
+              // 资产列表
+              currentTokens.length === 0 ? (
+                <View style={styles.emptyAssetsContainer}>
+                  <Svg width="125" height="125" viewBox="0 0 125 125" fill="none">
+                    <Path d="M74.3846 43.159C69.4815 43.0816 65.5475 39.0844 65.5475 34.1812C65.5475 29.277 69.4815 25.2809 74.3846 25.2035C75.5131 25.2023 76.6311 25.4191 77.6776 25.8422C77.6612 25.6312 77.653 25.418 77.653 25.2035C77.6155 22.3418 79.1213 19.6816 81.5928 18.2402C84.0643 16.7988 87.1206 16.7988 89.5932 18.2402C92.0647 19.6816 93.5694 22.3418 93.5331 25.2035C93.5342 26.2441 93.335 27.2742 92.946 28.2398C94.1776 27.4887 95.5932 27.0914 97.0358 27.0938C101.439 27.1395 104.983 30.723 104.983 35.127C104.983 39.5297 101.439 43.1133 97.0358 43.159H74.3846Z" fill="#2DADAD" />
+                    <Path d="M10.7834 94.2981C10.7834 94.2981 6.42406 75.4895 10.378 72.2715C14.3307 69.0536 18.3069 76.0673 18.3069 76.0673C18.3069 76.0673 13.3041 59.0153 19.1881 57.3606C25.0721 55.7059 29.0834 72.8809 29.0834 72.8809C29.0834 72.8809 27.567 61.7915 33.1663 60.7262C38.7655 59.6622 44.9471 81.0548 44.9471 81.0548L10.7834 94.2981Z" fill="#F8F8F8" />
+                    <Path d="M120.422 97.8047C120.422 102 114.373 106.024 103.603 108.991C92.8348 111.959 78.2297 113.625 63 113.625C47.7703 113.625 33.1652 111.959 22.3969 108.991C11.6273 106.024 5.57812 102 5.57812 97.8047C5.57812 93.6094 11.6273 89.5852 22.3969 86.618C33.1652 83.6508 47.7703 81.9844 63 81.9844C78.2297 81.9844 92.8348 83.6508 103.603 86.618C114.373 89.5852 120.422 93.6094 120.422 97.8047Z" fill="#2DADAD" />
+                    <Path d="M26.4398 79.0135C26.4398 79.0135 29.5734 87.1486 35.414 82.9885C39.7663 80.7678 41.0331 83.0588 41.0331 83.0588C41.0331 83.0588 39.6069 80.5194 35.7151 82.1635C32.2253 75.758 26.4398 79.0135 26.4398 79.0135Z" fill="#2DADAD" />
+                    <Path d="M13.3675 57.332C13.3675 57.332 14.7093 61.9925 18.1476 59.971C20.6683 58.9515 21.2589 60.2828 21.2589 60.2828C21.2589 60.2828 20.591 58.8062 18.355 59.5281C16.732 55.8085 13.3675 57.332 13.3675 57.332Z" fill="#2DADAD" />
+                    <Path d="M38.0766 40.2316C40.3957 40.2316 42.2766 42.1125 42.2766 44.4316V53.8641H33.8754V44.4316C33.8754 42.1125 35.7563 40.2316 38.0766 40.2316Z" fill="#D7DBE1" />
+                    <Path d="M38.284 40.2386C38.284 40.2386 40.998 40.4894 41.0765 45.873C41.1539 51.2566 41.6203 79.7249 41.6203 79.7249C41.6203 79.7249 41.509 86.0437 46.4625 85.6675C51.416 85.2913 77.2535 84.0034 77.2535 84.0034L75.9855 50.9238C75.9855 50.9238 76.4203 40.6464 68.6191 40.2773C65.2957 40.207 38.284 40.2386 38.284 40.2386Z" fill="#EAEEF2" />
+                    <Path d="M48.4722 85.4765C48.4722 85.4765 50.925 85.5117 54.2648 80.3988C57.6035 75.2847 61.8293 79.3687 61.8293 79.3687L64.35 84.6949L48.4722 85.4765Z" fill="#D7DBE1" />
+                    <Path d="M59.1012 77.9496C59.1012 77.9496 63.7547 78.6152 63.3996 87.7418C72.9527 87.5988 97.2187 87.7418 97.2187 87.7418C97.2187 87.7418 96.9328 78.2308 90.9902 77.9496C85.0465 77.6683 59.1012 77.9496 59.1012 77.9496Z" fill="#EAEEF2" />
+                    <Path d="M95.9402 73.5003L94.6171 74.4613C94.1296 74.8152 93.4488 74.7074 93.0937 74.2199L91.091 71.4624C90.798 71.0605 90.8144 70.5109 91.132 70.1277L89.1492 67.3995C85.5328 69.3624 81.014 68.1941 78.8039 64.723C76.5925 61.2519 77.4433 56.6628 80.7515 54.2148C84.0597 51.7679 88.698 52.2964 91.3699 55.4253C94.0417 58.5554 93.8378 63.2183 90.9035 66.1023L92.8968 68.8456C93.3585 68.6628 93.8859 68.8163 94.1789 69.2195L96.1816 71.9769C96.5355 72.4644 96.4277 73.1453 95.9402 73.5003ZM83.605 58.0292C82.2351 59.0253 81.9304 60.9425 82.9265 62.3136C83.9226 63.6835 85.841 63.9882 87.2109 62.9921C88.582 61.996 88.8855 60.0788 87.8894 58.7078C86.8933 57.339 84.9761 57.0355 83.605 58.0292Z" fill="#59DDAF" />
+                    <Path d="M24.5766 36.6046C22.6125 36.6046 21.0199 34.9804 21.0199 32.9765C21.0199 30.9726 22.6125 29.3484 24.5766 29.3484C25.0289 29.3484 25.4777 29.4363 25.8973 29.6074C25.8902 29.5218 25.8867 29.4363 25.8867 29.3484C25.8645 28.1976 26.4656 27.123 27.4606 26.5406C28.4543 25.9582 29.6848 25.9582 30.6785 26.5406C31.6723 27.123 32.2734 28.1976 32.2512 29.3484C32.2523 29.7691 32.1727 30.1851 32.0168 30.5753C32.509 30.273 33.0773 30.1125 33.6551 30.1125C35.4223 30.1488 36.8367 31.5914 36.8367 33.3585C36.8367 35.1257 35.4223 36.5683 33.6551 36.6046H24.5766Z" fill="#2DADAD" />
+                    <Path d="M48.109 53.8417H69.0715C70.3653 53.8417 71.4153 54.8906 71.4153 56.1855C71.4153 57.4792 70.3653 58.5292 69.0715 58.5292H48.109C46.8153 58.5292 45.7653 57.4792 45.7653 56.1855C45.7653 54.8906 46.8153 53.8417 48.109 53.8417Z" fill="white" />
+                    <Path d="M48.109 63.2918H58.6559C59.9508 63.2918 60.9996 64.3406 60.9996 65.6356C60.9996 66.9293 59.9508 67.9793 58.6559 67.9793H48.109C46.8153 67.9793 45.7653 66.9293 45.7653 65.6356C45.7653 64.3406 46.8153 63.2918 48.109 63.2918Z" fill="white" />
+                  </Svg>
+                  <ThemedText style={styles.emptyAssetsText}>暂无内容~</ThemedText>
+                </View>
+              ) : (
+                <View style={styles.assetsList}>
+                  {currentTokens.map((token, index) => (
+                    <View key={index} style={styles.assetItem}>
+                      <View style={styles.assetIcon}>
                         {getTokenImageSmart(token) ? (
                           <Image
                             source={getTokenImageSmart(token)}
-                            style={styles.tokenImage}
+                            style={styles.assetIconImage}
                             contentFit="contain"
                           />
                         ) : (
-                          <View style={[styles.tokenImage, { backgroundColor: isDark ? '#2D3748' : '#F7FAFC' }]} />
+                          <View style={styles.assetIconPlaceholder}>
+                            <ThemedText style={styles.assetIconText}>
+                              {token.symbol.charAt(0)}
+                            </ThemedText>
+                          </View>
                         )}
                       </View>
-                      <View>
-                        <ThemedText style={[styles.tokenName, { color: isDark ? '#fff' : '#333' }]}>
-                          {token.name}
+                      <View style={styles.assetInfo}>
+                        <ThemedText style={styles.assetName}>{token.symbol}</ThemedText>
+                        <ThemedText style={styles.assetPrice}>
+                          ${cryptoPrices[token.symbol]?.priceUSD || '0.0000'}
                         </ThemedText>
-                        <ThemedText style={[styles.tokenSymbol, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                          {token.symbol}
+                      </View>
+                      <View style={styles.assetBalance}>
+                        <ThemedText style={styles.assetAmount}>
+                          {balancesLoaded ? formatBalanceDisplay(token.balance) : '0.00'}
+                        </ThemedText>
+                        <ThemedText style={styles.assetValue}>
+                          {balancesLoaded && token.balance && cryptoPrices[token.symbol]
+                            ? formatCNYPrice(calculateTokenValueCNY(token.balance, cryptoPrices[token.symbol].priceCNY))
+                            : '¥0.00'
+                          }
                         </ThemedText>
                       </View>
                     </View>
-                    <View style={styles.tokenBalance}>
-                      <View style={styles.balanceContainer}>
-                        <ThemedText style={[styles.balanceText, { color: isDark ? '#fff' : '#333' }]}>
-                          {balancesLoaded ? formatBalanceDisplay(token.balance) : '--'}
-                        </ThemedText>
-                        {/* 显示代币的CNY价值 */}
-                        {balancesLoaded && token.balance && cryptoPrices[token.symbol] && (
-                          <ThemedText style={[styles.tokenBalanceCny, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                            ≈ {formatCNYPrice(calculateTokenValueCNY(token.balance, cryptoPrices[token.symbol].priceCNY))}
-                          </ThemedText>
-                        )}
-                      </View>
-                      <TouchableOpacity
-                        style={styles.transferTokenButton}
-                        onPress={() => {
-                          setSelectedToken(token);
-                          setTransferModalVisible(true);
-                        }}
-                      >
-                        <Ionicons name="send-outline" size={16} color={currentChain.color} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
+                  ))}
                 </View>
-              ))}
-            </Animated.View>
-          )
-        ) : (
-          <View style={[styles.emptyCard, { backgroundColor: isDark ? '#2D3748' : '#fff' }]}>
-            <ThemedText style={[styles.emptyText, { color: isDark ? '#718096' : '#A0AEC0' }]}>
-              请先连接钱包
-            </ThemedText>
-          </View>
-        )}
+              )
+            ) : (
+              // NFT内容
+              <View style={styles.nftContent}>
+                {!(walletMode === 'internal' && currentAddress) ? (
+                  <View style={styles.nftEmptyContainer}>
+                    <Ionicons name="wallet-outline" size={64} color="#8b5cf6" />
+                    <ThemedText style={styles.nftEmptyTitle}>请先连接钱包</ThemedText>
+                    <ThemedText style={styles.nftEmptySubtitle}>连接Life钱包以使用NFT功能</ThemedText>
+                  </View>
+                ) : (
+                  <View style={styles.nftList}>
+                    {/* NFT商城 */}
+                    <TouchableOpacity
+                      style={styles.nftListItem}
+                      onPress={() => routerNav.push('/(tabs)/nft?tab=marketplace')}
+                    >
+                      <View style={styles.nftListIcon}>
+                        <Ionicons name="storefront-outline" size={24} color="#8b5cf6" />
+                      </View>
+                      <View style={styles.nftListInfo}>
+                        <ThemedText style={styles.nftListTitle}>NFT商城</ThemedText>
+                        <ThemedText style={styles.nftListSubtitle}>浏览购买</ThemedText>
+                      </View>
+                      <View style={styles.nftListArrow}>
+                        <Ionicons name="chevron-forward" size={16} color="#6b7280" />
+                      </View>
+                    </TouchableOpacity>
 
-        {/* 交易历史模块 - 仅在选择 LIFE 链且钱包已连接时显示 */}
-        {selectedChain === 'life' && isWalletAvailable && (
-          <View>
-            <TransactionHistory
-              ref={transactionHistoryRef}
-              address={currentAddress}
-              isVisible={true}
-              isLoading={loadingBalances}
-              onRefresh={handleManualRefresh}
-            />
-            <View style={styles.bottomSpacing} />
+                    {/* 我的NFT */}
+                    <TouchableOpacity
+                      style={styles.nftListItem}
+                      onPress={() => routerNav.push('/(tabs)/nft?tab=mynfts')}
+                    >
+                      <View style={styles.nftListIcon}>
+                        <Ionicons name="cube-outline" size={24} color="#8b5cf6" />
+                      </View>
+                      <View style={styles.nftListInfo}>
+                        <ThemedText style={styles.nftListTitle}>我的NFT</ThemedText>
+                        <ThemedText style={styles.nftListSubtitle}>查看资产</ThemedText>
+                      </View>
+                      <View style={styles.nftListArrow}>
+                        <Ionicons name="chevron-forward" size={16} color="#6b7280" />
+                      </View>
+                    </TouchableOpacity>
+
+                    {/* 推荐收益 */}
+                    <TouchableOpacity
+                      style={styles.nftListItem}
+                      onPress={() => routerNav.push('/(tabs)/nft?tab=referral')}
+                    >
+                      <View style={styles.nftListIcon}>
+                        <Ionicons name="people-outline" size={24} color="#8b5cf6" />
+                      </View>
+                      <View style={styles.nftListInfo}>
+                        <ThemedText style={styles.nftListTitle}>推荐收益</ThemedText>
+                        <ThemedText style={styles.nftListSubtitle}>邀请好友</ThemedText>
+                      </View>
+                      <View style={styles.nftListArrow}>
+                        <Ionicons name="chevron-forward" size={16} color="#6b7280" />
+                      </View>
+                    </TouchableOpacity>
+
+                    {/* 交易记录 */}
+                    <TouchableOpacity
+                      style={styles.nftListItem}
+                      onPress={() => routerNav.push('/(tabs)/nft?tab=history')}
+                    >
+                      <View style={styles.nftListIcon}>
+                        <Ionicons name="time-outline" size={24} color="#8b5cf6" />
+                      </View>
+                      <View style={styles.nftListInfo}>
+                        <ThemedText style={styles.nftListTitle}>交易记录</ThemedText>
+                        <ThemedText style={styles.nftListSubtitle}>查看历史</ThemedText>
+                      </View>
+                      <View style={styles.nftListArrow}>
+                        <Ionicons name="chevron-forward" size={16} color="#6b7280" />
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            )}
           </View>
-        )}
+
+          {/* 注释掉资产模块后面的所有内容 - 链选择、钱包信息等模块 */}
+        </Animated.View>
 
         {/* 底部导航栏间距 - 已经在ScrollView的contentContainerStyle中处理 */}
 
@@ -2435,7 +2672,7 @@ export default function HomeScreen() {
             </ThemedText>
             {selectedToken && (
               <ThemedText style={[styles.tokenBalanceInfo, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                可用余额: {selectedToken.balance ? formatBalancePrecise(selectedToken.balance) : '--'} {selectedToken.symbol}
+                可用余额: {selectedToken?.balance ? formatBalancePrecise(selectedToken.balance) : '--'} {selectedToken?.symbol}
               </ThemedText>
             )}
             <View style={styles.addressInputContainer}>
@@ -2704,19 +2941,10 @@ export default function HomeScreen() {
               </ThemedText>
             </View>
 
-            {/* 按钮组 - 左右排列 */}
+            {/* 按钮组 - 只保留社交按钮 */}
             <View style={styles.hardwareWalletButtonsRow}>
               <TouchableOpacity
-                style={[styles.hardwareWalletButtonLeft, { backgroundColor: '#8b5cf6' }]}
-                onPress={handleEnterTestWallet}
-              >
-                <ThemedText style={styles.hardwareWalletButtonText}>
-                  进入测试钱包
-                </ThemedText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.hardwareWalletButtonRight, { backgroundColor: '#4ECDC4' }]}
+                style={[styles.hardwareWalletButtonFull, { backgroundColor: '#4ECDC4' }]}
                 onPress={handleTrySocial}
               >
                 <ThemedText style={styles.hardwareWalletButtonText}>
@@ -2731,7 +2959,11 @@ export default function HomeScreen() {
       {/* 账户列表弹窗 */}
       <AccountsModal
         visible={accountsModalVisible}
-        onClose={() => setAccountsModalVisible(false)}
+        onClose={() => {
+          setAccountsModalVisible(false);
+          setFromBackupButton(false);
+        }}
+        fromBackupButton={fromBackupButton}
         onCreatePrivateKeyAccount={() => {
           setAccountsModalVisible(false);
           setCreateAccountModalVisible(true);
@@ -2815,11 +3047,7 @@ export default function HomeScreen() {
               style={styles.scannerCloseButton}
               onPress={() => {
                 setScannerModalVisible(false);
-                // 延迟重新打开转账弹窗
-                setTimeout(() => {
-                  setTransferModalVisible(true);
-                  showModalAnimation();
-                }, 1000);  // 增加延迟到1秒
+                // 不再重新打开转账弹窗，避免抖动
               }}
             >
               <Ionicons name="close" size={30} color="white" />
@@ -2837,20 +3065,24 @@ export default function HomeScreen() {
                 onBarcodeScanned={(result) => {
                   const scannedData = result.data;
                   if (scannedData && scannedData.startsWith('0x') && scannedData.length === 42) {
-                    setRecipientAddress(scannedData);
-                    // 延迟关闭扫码弹窗
-                    setTimeout(() => {
+                    // 如果是从首页扫码按钮触发的，直接复制地址到剪贴板
+                    if (!transferModalVisible) {
+                      Clipboard.setString(scannedData);
+                      ToastManager.success({
+                        title: '扫码成功',
+                        message: '地址已复制到剪贴板',
+                      });
                       setScannerModalVisible(false);
-                      // 再延迟打开转账弹窗
-                      setTimeout(() => {
-                        setTransferModalVisible(true);
-                        showModalAnimation();
-                      }, 500);
-                    }, 1000);  // 扫码成功后延迟1秒
-                    ToastManager.success({
-                      title: '扫码成功',
-                      message: '已填入接收地址',
-                    });
+                    } else {
+                      // 如果是从转账弹框触发的，填入接收地址
+                      setRecipientAddress(scannedData);
+                      // 直接关闭扫码弹窗，不重新打开转账弹窗
+                      setScannerModalVisible(false);
+                      ToastManager.success({
+                        title: '扫码成功',
+                        message: '已填入接收地址',
+                      });
+                    }
                   } else {
                     ToastManager.error({
                       title: '无效的二维码',
@@ -2975,6 +3207,56 @@ export default function HomeScreen() {
             </View>
 
             <View style={styles.moreMenuContent}>
+              {/* 钱包信息区域 */}
+              {isWalletAvailable && (
+                <View style={styles.walletInfoSection}>
+                  <View style={styles.walletInfoHeader}>
+                    <Ionicons name="person-circle" size={24} color="#8b5cf6" />
+                    <View style={styles.walletInfoText}>
+                      <ThemedText style={[styles.walletNameText, { color: isDark ? '#fff' : '#333' }]}>
+                        {walletMode === 'internal' ? (getAccount(currentAddress)?.name || '未命名钱包') : '硬件钱包'}
+                      </ThemedText>
+                      <View style={styles.walletAddressRow}>
+                        <ThemedText style={[styles.walletAddressText, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                          {formatAddress(currentAddress)}
+                        </ThemedText>
+                        <TouchableOpacity
+                          onPress={copyAddress}
+                          style={styles.walletAddressCopyButton}
+                        >
+                          <Ionicons name="copy-outline" size={14} color="#8b5cf6" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.walletInfoActions}>
+                    <TouchableOpacity
+                      onPress={copyAddress}
+                      style={styles.walletInfoActionButton}
+                    >
+                      <Ionicons name="copy-outline" size={18} color="#8b5cf6" />
+                      <ThemedText style={[styles.walletInfoActionText, { color: isDark ? '#fff' : '#333' }]}>
+                        复制地址
+                      </ThemedText>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => {
+                        setMoreMenuVisible(false);
+                        setQrCodeModalVisible(true);
+                      }}
+                      style={styles.walletInfoActionButton}
+                    >
+                      <Ionicons name="qr-code-outline" size={18} color="#8b5cf6" />
+                      <ThemedText style={[styles.walletInfoActionText, { color: isDark ? '#fff' : '#333' }]}>
+                        二维码
+                      </ThemedText>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
+
               {/* 钱包管理 */}
               {walletMode === 'internal' && (
                 <TouchableOpacity
@@ -2991,6 +3273,21 @@ export default function HomeScreen() {
                   <Ionicons name="chevron-forward" size={16} color={isDark ? '#CBD5E0' : '#718096'} />
                 </TouchableOpacity>
               )}
+
+              {/* 创建钱包 */}
+              <TouchableOpacity
+                onPress={() => {
+                  setMoreMenuVisible(false);
+                  routerNav.push('/create-wallet');
+                }}
+                style={styles.moreMenuItem}
+              >
+                <Ionicons name="add-circle" size={20} color="#4CAF50" />
+                <ThemedText style={[styles.moreMenuItemText, { color: isDark ? '#fff' : '#333' }]}>
+                  创建钱包
+                </ThemedText>
+                <Ionicons name="chevron-forward" size={16} color={isDark ? '#CBD5E0' : '#718096'} />
+              </TouchableOpacity>
 
               {/* 连接/断开钱包 */}
               <TouchableOpacity
@@ -3291,6 +3588,49 @@ export default function HomeScreen() {
           </Animated.View>
         </View>
       </Modal>
+
+      {/* 交易历史弹框 */}
+      <Modal
+        visible={transactionHistoryModalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setTransactionHistoryModalVisible(false)}
+      >
+        <View style={styles.transactionHistoryModalOverlay}>
+          <View style={[styles.transactionHistoryModalContainer, { backgroundColor: isDark ? '#2D3748' : '#fff' }]}>
+            <View style={styles.transactionHistoryModalHeader}>
+              <ThemedText style={[styles.transactionHistoryModalTitle, { color: isDark ? '#fff' : '#333' }]}>
+                交易历史
+              </ThemedText>
+              <TouchableOpacity
+                onPress={() => setTransactionHistoryModalVisible(false)}
+                style={styles.transactionHistoryModalCloseButton}
+              >
+                <Ionicons name="close" size={24} color={isDark ? '#fff' : '#333'} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.transactionHistoryModalContent}>
+              {selectedChain === 'life' && isWalletAvailable ? (
+                <TransactionHistory
+                  ref={transactionHistoryRef}
+                  address={currentAddress}
+                  isVisible={true}
+                  isLoading={loadingBalances}
+                  onRefresh={handleManualRefresh}
+                />
+              ) : (
+                <View style={styles.transactionHistoryEmptyState}>
+                  <Ionicons name="time-outline" size={48} color={isDark ? '#718096' : '#A0AEC0'} />
+                  <ThemedText style={[styles.transactionHistoryEmptyText, { color: isDark ? '#718096' : '#A0AEC0' }]}>
+                    {!isWalletAvailable ? '请先连接钱包' : '请切换到LIFE链查看交易历史'}
+                  </ThemedText>
+                </View>
+              )}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ThemedView>
   );
 }
@@ -3333,7 +3673,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     marginBottom: 12,
     marginTop: 0,
     minHeight: 220,
@@ -3479,7 +3819,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     marginBottom: 12,
     paddingVertical: 15,
     paddingHorizontal: 15,
@@ -3525,25 +3865,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 6,
   },
-  totalAssetsSection: {
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    marginBottom: 12,
-  },
-  totalAssetsContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  totalAssetsLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  totalAssetsValue: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
   chainCard: {
     borderRadius: 15,
     shadowColor: '#000',
@@ -3551,10 +3872,42 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     marginBottom: 12,
     paddingVertical: 15,
     paddingHorizontal: 15,
+  },
+  chainSelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  chainScrollContent: {
+    paddingHorizontal: 0,
+  },
+  chainOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginRight: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    backgroundColor: 'transparent',
+  },
+  chainOptionSelected: {
+    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+  },
+  chainImage: {
+    width: 20,
+    height: 20,
+    marginRight: 6,
+  },
+  chainText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  chainTextSelected: {
+    fontWeight: '600',
   },
   chainHeader: {
     flexDirection: 'row',
@@ -3565,24 +3918,6 @@ const styles = StyleSheet.create({
   chainTitle: {
     fontSize: 16,
     fontWeight: '600',
-  },
-  chainSelector: {
-    paddingVertical: 5,
-  },
-  chainOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginRight: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    gap: 6,
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
   },
   chainOptionText: {
     fontSize: 14,
@@ -3633,17 +3968,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     width: '100%',
     marginTop: 30,
-    gap: 12,
   },
-  hardwareWalletButtonLeft: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  hardwareWalletButtonRight: {
-    flex: 1,
+  hardwareWalletButtonFull: {
+    width: '100%',
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
@@ -3658,7 +3985,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 24,
     paddingBottom: 32,
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     maxWidth: 600,
     width: '90%',
     alignSelf: 'center',
@@ -3733,7 +4060,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     marginBottom: 15,
   },
   assetButtons: {
@@ -3750,32 +4077,706 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  walletTitleSection: {
-    marginTop: Platform.OS === 'ios' ? 15 : 5,  // 安卓再向上移动10像素
-    marginBottom: 15,
-    marginHorizontal: 20,
+  userAvatarSection: {
+    marginTop: Platform.OS === 'ios' ? 15 : 5,
+    marginBottom: 8,
+    marginHorizontal: 12,
+    alignItems: 'center',
   },
-  walletTitleContainer: {
+  userAvatarContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    width: '100%',
   },
-  titleLeftContainer: {
+  userAvatar: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 5,
+  },
+  leftSection: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    marginLeft: 8,
+    flex: 1,
+    maxWidth: 150,
+    minHeight: 24,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchPlaceholder: {
+    color: '#788180',
+    fontSize: 10,
+    flex: 1,
+  },
+  copyIconContainer: {
+    marginLeft: 8,
+    marginRight: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scanIconWrapper: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(224, 224, 224, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  userAvatarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  customGridIcon: {
+    width: 16,
+    height: 16,
+    justifyContent: 'space-between',
+  },
+  gridRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 2,
+  },
+  gridSquare: {
+    width: 6.7,
+    height: 6.7,
+    borderRadius: 1.3,
+    borderWidth: 1.5,
+    borderColor: '#0A130F',
+    backgroundColor: 'transparent',
   },
   titleRightContainer: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  shareButton: {
-    padding: 8,
-    borderRadius: 20,
-    marginRight: 8,
+  shareButtonWrapper: {
+    marginLeft: -8,
+  },
+  shareIconWrapper: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(224, 224, 224, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-    minWidth: 36,
-    minHeight: 36,
+  },
+  chainButtonContainer: {
+    marginLeft: 8,
+    position: 'relative',
+  },
+  chainButtonWrapper: {
+    marginLeft: 0,
+  },
+  chainIconWrapper: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(224, 224, 224, 0.5)',
+    backgroundColor: 'transparent',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  chainIconImage: {
+    width: 16,
+    height: 16,
+  },
+  chainDropdownMenu: {
+    position: 'absolute',
+    top: 36,
+    right: 0,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(224, 224, 224, 0.5)',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    zIndex: 1000,
+    minWidth: 100,
+  },
+  chainDropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(224, 224, 224, 0.3)',
+  },
+  chainDropdownItemSelected: {
+    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+  },
+  chainDropdownItemImage: {
+    width: 16,
+    height: 16,
+    marginRight: 8,
+  },
+  chainDropdownItemText: {
+    fontSize: 12,
+    color: '#0A130F',
+  },
+  chainDropdownItemTextSelected: {
+    color: '#8b5cf6',
+    fontWeight: '600',
+  },
+  newWalletBalanceSection: {
+    marginHorizontal: 12,
+    backgroundColor: '#fff',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    borderRadius: 12,
+  },
+  walletBalanceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  walletBalanceTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#000',
+    marginRight: 8,
+  },
+  walletBalanceContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  balanceDisplayContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  newBalanceAmount: {
+    fontSize: 32,
+    fontWeight: '400',
+    color: '#000',
+    marginRight: 12,
+  },
+  eyeIconContainer: {
+    padding: 4,
+  },
+  rechargeButton: {
+    backgroundColor: '#000',
+    paddingHorizontal: 20,
+    paddingVertical: 3,
+    borderRadius: 20,
+  },
+  rechargeButtonText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  functionButtonsSection: {
+    backgroundColor: '#fff',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    marginBottom: 10,
+  },
+  carouselContainer: {
+    marginHorizontal: 12,
+    marginBottom: 20,
+  },
+  carouselCard: {
+    backgroundColor: '#f8f9fa',
+    borderRadius: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 60,
+  },
+  carouselContent: {
+    flex: 1,
+    paddingRight: 15,
+  },
+  carouselTitle: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#1a1a1a',
+    marginBottom: 12,
+    lineHeight: 16,
+  },
+  backupButton: {
+    backgroundColor: '#1a1a1a',
+    borderRadius: 28,
+    paddingHorizontal: 6,
+    paddingVertical: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    width: 80,
+  },
+  backupButtonText: {
+    color: '#fff',
+    fontSize: 9,
+    fontWeight: '600',
+    marginRight: 3,
+  },
+  carouselImageContainer: {
+    width: 100,
+    height: 100,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  carouselImage: {
+    width: '100%',
+    height: '100%',
+  },
+  carouselIndicators: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  indicator: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#d1d5db',
+    marginHorizontal: 3,
+  },
+  indicatorActive: {
+    backgroundColor: '#1a1a1a',
+    width: 20,
+  },
+  assetsModule: {
+    marginHorizontal: 22,
+    marginBottom: 80,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    paddingTop: 0,
+    paddingHorizontal: 0,
+    paddingBottom: 0,
+  },
+  assetsTabs: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 0,
+  },
+  assetsTabsLeft: {
+    flexDirection: 'row',
+  },
+  assetsTabsRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  addIcon: {
+    padding: 4,
+  },
+  assetsDivider: {
+    height: 1,
+    backgroundColor: '#e5e7eb',
+    marginBottom: 20,
+  },
+  assetsTab: {
+    paddingHorizontal: 0,
+    paddingVertical: 8,
+    marginRight: 24,
+  },
+  assetsTabActive: {
+    borderBottomWidth: 2,
+    borderBottomColor: '#1a1a1a',
+  },
+  assetsTabText: {
+    fontSize: 16,
+    color: '#9ca3af',
+    fontWeight: '500',
+  },
+  assetsTabTextActive: {
+    fontSize: 16,
+    color: '#1a1a1a',
+    fontWeight: 'bold',
+  },
+  emptyAssetsContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+  },
+  emptyAssetsText: {
+    fontSize: 16,
+    color: '#9ca3af',
+    marginTop: 16,
+  },
+  nftContent: {
+    padding: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 200,
+  },
+  nftEmptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+  },
+  nftEmptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginTop: 16,
+    color: '#1A202C',
+  },
+  nftEmptySubtitle: {
+    fontSize: 14,
+    color: '#718096',
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  nftList: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+  },
+  nftListItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f8f9fa',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  nftListIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#f0f0ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  nftListInfo: {
+    flex: 1,
+  },
+  nftListTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1a1a1a',
+    marginBottom: 4,
+  },
+  nftListSubtitle: {
+    fontSize: 13,
+    color: '#6b7280',
+  },
+  nftListArrow: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 24,
+    height: 24,
+  },
+  nftLoadingContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+  },
+  nftLoadingText: {
+    fontSize: 16,
+    color: '#8b5cf6',
+  },
+  nftListContent: {
+    paddingTop: 20,
+  },
+  nftRow: {
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  nftCollectionCard: {
+    width: '48%',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  nftCard: {
+    width: '48%',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  nftImageContainer: {
+    width: '100%',
+    height: 120,
+  },
+  nftCollectionImage: {
+    width: '100%',
+    height: '100%',
+  },
+  nftImage: {
+    width: '100%',
+    height: '100%',
+  },
+  nftCollectionInfo: {
+    padding: 12,
+  },
+  nftCollectionName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1A202C',
+    marginBottom: 4,
+  },
+  nftCollectionPrice: {
+    fontSize: 12,
+    color: '#8b5cf6',
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  nftCollectionStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  nftCollectionStat: {
+    fontSize: 10,
+    color: '#6B7280',
+  },
+  nftInfo: {
+    padding: 12,
+  },
+  nftName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1A202C',
+    marginBottom: 4,
+  },
+  nftDesc: {
+    fontSize: 12,
+    color: '#6B7280',
+    lineHeight: 16,
+  },
+  assetsList: {
+    gap: 16,
+    marginLeft: -10,
+  },
+  assetItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  assetIcon: {
+    width: 48,
+    height: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  assetIconImage: {
+    width: 32,
+    height: 32,
+  },
+  assetIconPlaceholder: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#e5e7eb',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  assetIconText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#6b7280',
+  },
+  assetInfo: {
+    flex: 1,
+  },
+  assetName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1a1a1a',
+    marginBottom: 2,
+  },
+  assetPrice: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  assetBalance: {
+    alignItems: 'flex-end',
+  },
+  assetAmount: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1a1a1a',
+    marginBottom: 2,
+  },
+  assetValue: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  functionButtonsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  functionButton: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  functionButtonIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: '#f5f5f5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  functionButtonText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#000',
+    textAlign: 'center',
+  },
+  // 转账图标样式
+  transferIconContainer: {
+    position: 'relative',
+    width: 18,
+    height: 18,
+  },
+  transferIconTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
+  transferIconBottom: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+  },
+  // 收款图标样式
+  receiveIconContainer: {
+    position: 'relative',
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+  },
+  receiveIconArrow: {
+    position: 'absolute',
+    top: 0,
+  },
+  receiveIconLine: {
+    position: 'absolute',
+    top: 8,
+    width: 2,
+    height: 8,
+    backgroundColor: '#000',
+  },
+  receiveIconHead: {
+    position: 'absolute',
+    bottom: 0,
+  },
+  // 交易历史图标样式
+  historyIconContainer: {
+    position: 'relative',
+    width: 24,
+    height: 24,
+  },
+  historyIconCircle: {
+    position: 'absolute',
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#000',
+    borderTopWidth: 0,
+    borderRightWidth: 0,
+  },
+  historyIconClock: {
+    position: 'absolute',
+    width: 16,
+    height: 16,
+    top: 4,
+    left: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  historyIconHourHand: {
+    position: 'absolute',
+    width: 2,
+    height: 6,
+    backgroundColor: '#21C161',
+    borderRadius: 1,
+    transform: [{ rotate: '-45deg' }],
+  },
+  historyIconMinuteHand: {
+    position: 'absolute',
+    width: 2,
+    height: 8,
+    backgroundColor: '#21C161',
+    borderRadius: 1,
+    transform: [{ rotate: '0deg' }],
+  },
+  // 更多图标样式
+  moreIconContainer: {
+    width: 24,
+    height: 24,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  moreIconSquare: {
+    width: 10,
+    height: 10,
+    backgroundColor: '#000',
+    borderRadius: 2,
+    margin: 1,
+  },
+  moreIconSquareTopLeft: {
+    borderTopLeftRadius: 2,
+  },
+  moreIconSquareTopRight: {
+    borderTopRightRadius: 2,
+  },
+  moreIconSquareBottomLeft: {
+    borderBottomLeftRadius: 2,
+  },
+  moreIconSquareBottomRight: {
+    borderBottomRightRadius: 2,
   },
   moreButton: {
     padding: 12,
@@ -3786,11 +4787,6 @@ const styles = StyleSheet.create({
   moreButtonText: {
     fontSize: 14,
     fontWeight: '600',
-  },
-  activityBannerContainer: {
-    marginHorizontal: 20, // 容器边距
-    marginBottom: 15,
-    overflow: 'hidden', // 防止内容溢出
   },
   connectionStatusSection: {
     marginBottom: 15,
@@ -3807,7 +4803,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     marginVertical: 20,
   },
   passwordButton: {
@@ -3843,27 +4839,6 @@ const styles = StyleSheet.create({
       },
     }),
   },
-  testButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.15,
-        shadowRadius: 3,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
-  },
-  testButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: 'white',
-  },
   clearPasswordButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -3895,7 +4870,7 @@ const styles = StyleSheet.create({
   },
   tokenCard: {
     borderRadius: 16,
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     marginBottom: 10,
     paddingVertical: 12,
     paddingHorizontal: 16,
@@ -3975,7 +4950,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     marginBottom: 20,
     paddingVertical: 15,
   },
@@ -4078,7 +5053,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     marginBottom: 20,
     paddingVertical: 40,
   },
@@ -4167,7 +5142,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 25,
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     minHeight: 60,
     justifyContent: 'center',
     alignItems: 'center',
@@ -4368,6 +5343,61 @@ const styles = StyleSheet.create({
     fontSize: 16,
     flex: 1,
   },
+  walletInfoSection: {
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(224, 224, 224, 0.3)',
+    marginBottom: 10,
+  },
+  walletInfoHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  walletInfoText: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  walletNameText: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  walletAddressText: {
+    fontSize: 12,
+    fontFamily: 'monospace',
+    opacity: 0.8,
+    flex: 1,
+  },
+  walletAddressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  walletAddressCopyButton: {
+    padding: 4,
+    marginLeft: 6,
+  },
+  walletInfoActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  walletInfoActionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+    flex: 1,
+    marginHorizontal: 4,
+    justifyContent: 'center',
+  },
+  walletInfoActionText: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginLeft: 6,
+  },
   // 分享设置弹窗样式
   shareSettingsModal: {
     width: '100%',
@@ -4491,5 +5521,47 @@ const styles = StyleSheet.create({
   },
   shareTypeFooter: {
     alignItems: 'center',
+  },
+  transactionHistoryModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  transactionHistoryModalContainer: {
+    height: '80%',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 20,
+  },
+  transactionHistoryModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(224, 224, 224, 0.3)',
+  },
+  transactionHistoryModalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  transactionHistoryModalCloseButton: {
+    padding: 4,
+  },
+  transactionHistoryModalContent: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+  },
+  transactionHistoryEmptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  transactionHistoryEmptyText: {
+    fontSize: 16,
+    marginTop: 16,
+    textAlign: 'center',
   },
 });
