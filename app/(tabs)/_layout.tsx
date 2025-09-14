@@ -1,12 +1,21 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
 import { Platform } from 'react-native';
-import { Icon } from 'react-native-elements';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HapticTab } from '@/components/HapticTab';
 import TabBarBackground from '@/components/ui/TabBarBackground';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import {
+  HomeIconUnselected,
+  HomeIconSelected,
+  SocialIconUnselected,
+  SocialIconSelected,
+  BrowserIconUnselected,
+  BrowserIconSelected,
+  DataIconUnselected,
+  DataIconSelected
+} from '@/components/TabIcons';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
@@ -27,28 +36,26 @@ export default function TabLayout() {
             backgroundColor: isDark ? 'rgba(26, 26, 46, 0.95)' : 'rgba(255, 255, 255, 0.95)',
             borderTopWidth: 0,
             elevation: 0,
-            height: 100,
-            paddingBottom: 30,
-            paddingTop: 15,
+            height: 60,
+            paddingBottom: 20,
+            paddingTop: 10,
           },
           default: {
             backgroundColor: isDark ? '#1a1a2e' : '#fff',
             borderTopColor: isDark ? '#2D3748' : '#E2E8F0',
             borderTopWidth: 1,
             elevation: 8,
-            height: 65 + insets.bottom, // 增加标签栏高度
-            paddingBottom: insets.bottom > 0 ? insets.bottom / 2 + 10 : 16, // 增加底部内边距
-            paddingTop: 6,
+            height: 50 + insets.bottom,
+            paddingBottom: insets.bottom > 0 ? insets.bottom / 2 + 5 : 10,
+            paddingTop: 5,
           },
         }),
         tabBarLabelStyle: Platform.select({
           ios: {
-            fontSize: 12,
-            fontWeight: '600',
+            display: 'none',
           },
           android: {
-            fontSize: 12,
-            fontWeight: '600',
+            display: 'none',
           },
         }),
       }}>
@@ -56,29 +63,17 @@ export default function TabLayout() {
         name="index"
         options={{
           title: '首页',
-          tabBarIcon: ({ color, focused }) => (
-            <Icon
-              name="home"
-              type="font-awesome"
-              color={color}
-              size={focused ? 28 : 24}
-            />
+          tabBarIcon: ({ focused }) => (
+            focused ? <HomeIconSelected size={24} /> : <HomeIconUnselected size={24} />
           ),
         }}
       />
       <Tabs.Screen
-        name="social"
+        name="lifechat"
         options={{
           title: '社交',
-          headerShown: false,
-          tabBarStyle: { display: 'none' },
-          tabBarIcon: ({ color, focused }) => (
-            <Icon
-              name="comments"
-              type="font-awesome"
-              color={color}
-              size={focused ? 28 : 24}
-            />
+          tabBarIcon: ({ focused }) => (
+            focused ? <SocialIconSelected size={24} /> : <SocialIconUnselected size={24} />
           ),
         }}
       />
@@ -86,13 +81,8 @@ export default function TabLayout() {
         name="browser"
         options={{
           title: '浏览器',
-          tabBarIcon: ({ color, focused }) => (
-            <Icon
-              name="globe"
-              type="font-awesome"
-              color={color}
-              size={focused ? 28 : 24}
-            />
+          tabBarIcon: ({ focused }) => (
+            focused ? <BrowserIconSelected size={24} /> : <BrowserIconUnselected size={24} />
           ),
         }}
       />
@@ -100,14 +90,16 @@ export default function TabLayout() {
         name="data"
         options={{
           title: '数据',
-          tabBarIcon: ({ color, focused }) => (
-            <Icon
-              name="heartbeat"
-              type="font-awesome"
-              color={color}
-              size={focused ? 28 : 24}
-            />
+          tabBarIcon: ({ focused }) => (
+            focused ? <DataIconSelected size={24} /> : <DataIconUnselected size={24} />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="social"
+        options={{
+          title: '社交',
+          href: null,  // 隐藏此标签页
         }}
       />
       <Tabs.Screen
@@ -115,28 +107,13 @@ export default function TabLayout() {
         options={{
           title: 'NFT',
           href: null,  // 隐藏此标签页
-          tabBarIcon: ({ color, focused }) => (
-            <Icon
-              name="image"
-              type="font-awesome"
-              color={color}
-              size={focused ? 28 : 24}
-            />
-          ),
         }}
       />
       <Tabs.Screen
         name="meeting"
         options={{
           title: '会议',
-          tabBarIcon: ({ color, focused }) => (
-            <Icon
-              name="video-camera"
-              type="font-awesome"
-              color={color}
-              size={focused ? 28 : 24}
-            />
-          ),
+          href: null,  // 隐藏此标签页
         }}
       />
       <Tabs.Screen

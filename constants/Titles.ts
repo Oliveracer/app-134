@@ -11,5 +11,5 @@ export const TITLE_HEIGHT_CONFIG = {
   paddingTop: 0,
   paddingBottom: 5,        // 控制下方漏出高度 (越小漏出越少)
   paddingHorizontal: 20,
-  minHeight: 55,          // 控制上方总高度 (越大上方越高) - 减少5像素
+  minHeight: 35,          // 控制上方总高度 (越大上方越高) - 从55减少到35
 };

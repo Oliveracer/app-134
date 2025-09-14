@@ -59,6 +59,7 @@ export default function HomeScreen() {
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
   const [importModalVisible, setImportModalVisible] = useState(false);
   const [transferModalVisible, setTransferModalVisible] = useState(false);
+  const [tokenSelectModalVisible, setTokenSelectModalVisible] = useState(false);
   const [contractAddress, setContractAddress] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
   const [recipientAddress, setRecipientAddress] = useState('');
@@ -2125,7 +2126,19 @@ export default function HomeScreen() {
               {/* 转账按钮 */}
               <TouchableOpacity
                 style={styles.functionButton}
-                onPress={() => setTransferModalVisible(true)}
+                onPress={() => {
+                  // 打开转账弹窗时自动选择默认代币（主币）
+                  const defaultToken = {
+                    symbol: currentChain.symbol,
+                    name: currentChain.name,
+                    address: '0x0000000000000000000000000000000000000000', // 主币地址
+                    decimals: 18,
+                    balance: currentTokens.find(t => t.symbol === currentChain.symbol)?.balance || '0',
+                    logo: currentChain.logo || currentChain.icon
+                  };
+                  setSelectedToken(defaultToken);
+                  setTransferModalVisible(true);
+                }}
               >
                 <View style={styles.functionButtonIcon}>
                   <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -2372,73 +2385,58 @@ export default function HomeScreen() {
                   </View>
                 ) : (
                   <View style={styles.nftList}>
-                    {/* NFT商城 */}
-                    <TouchableOpacity
-                      style={styles.nftListItem}
-                      onPress={() => routerNav.push('/(tabs)/nft?tab=marketplace')}
-                    >
-                      <View style={styles.nftListIcon}>
-                        <Ionicons name="storefront-outline" size={24} color="#8b5cf6" />
+                    {/* 购买的NFT列表 */}
+                    {userNFTs.length > 0 ? (
+                      <>
+                        {userNFTs.slice(0, 3).map((nft, index) => (
+                          <View key={`${nft.collection_id}-${nft.sequence_id}`} style={styles.nftOwnedItem}>
+                            <View style={styles.nftOwnedIcon}>
+                              <View style={styles.nftOwnedIconInner}>
+                                <ThemedText style={styles.nftOwnedIconText}>V</ThemedText>
+                              </View>
+                            </View>
+                            <ThemedText style={styles.nftOwnedName} numberOfLines={1}>
+                              {nft.collection_name} #{nft.sequence_id}
+                            </ThemedText>
+                            <ThemedText style={styles.nftOwnedQuantity}>1</ThemedText>
+                          </View>
+                        ))}
+                        {userNFTs.length > 3 && (
+                          <TouchableOpacity
+                            style={styles.nftOwnedItem}
+                            onPress={() => routerNav.push('/(tabs)/nft?tab=mynfts')}
+                            activeOpacity={0.8}
+                          >
+                            <View style={styles.nftOwnedIcon}>
+                              <View style={styles.nftOwnedIconInner}>
+                                <ThemedText style={styles.nftOwnedIconText}>+</ThemedText>
+                              </View>
+                            </View>
+                            <ThemedText style={styles.nftOwnedName}>更多NFT</ThemedText>
+                            <ThemedText style={styles.nftOwnedQuantity}>{userNFTs.length - 3}</ThemedText>
+                          </TouchableOpacity>
+                        )}
+                      </>
+                    ) : (
+                      <View style={styles.nftEmptyState}>
+                        <Svg width="125" height="125" viewBox="0 0 125 125" fill="none">
+                          <Path d="M74.3846 43.159C69.4815 43.0816 65.5475 39.0844 65.5475 34.1812C65.5475 29.277 69.4815 25.2809 74.3846 25.2035C75.5131 25.2023 76.6311 25.4191 77.6776 25.8422C77.6612 25.6312 77.653 25.418 77.653 25.2035C77.6155 22.3418 79.1213 19.6816 81.5928 18.2402C84.0643 16.7988 87.1206 16.7988 89.5932 18.2402C92.0647 19.6816 93.5694 22.3418 93.5331 25.2035C93.5342 26.2441 93.335 27.2742 92.946 28.2398C94.1776 27.4887 95.5932 27.0914 97.0358 27.0938C101.439 27.1395 104.983 30.723 104.983 35.127C104.983 39.5297 101.439 43.1133 97.0358 43.159H74.3846Z" fill="#2DADAD" />
+                          <Path d="M10.7834 94.2981C10.7834 94.2981 6.42406 75.4895 10.378 72.2715C14.3307 69.0536 18.3069 76.0673 18.3069 76.0673C18.3069 76.0673 13.3041 59.0153 19.1881 57.3606C25.0721 55.7059 29.0834 72.8809 29.0834 72.8809C29.0834 72.8809 27.567 61.7915 33.1663 60.7262C38.7655 59.6622 44.9471 81.0548 44.9471 81.0548L10.7834 94.2981Z" fill="#F8F8F8" />
+                          <Path d="M120.422 97.8047C120.422 102 114.373 106.024 103.603 108.991C92.8348 111.959 78.2297 113.625 63 113.625C47.7703 113.625 33.1652 111.959 22.3969 108.991C11.6273 106.024 5.57812 102 5.57812 97.8047C5.57812 93.6094 11.6273 89.5852 22.3969 86.618C33.1652 83.6508 47.7703 81.9844 63 81.9844C78.2297 81.9844 92.8348 83.6508 103.603 86.618C114.373 89.5852 120.422 93.6094 120.422 97.8047Z" fill="#2DADAD" />
+                          <Path d="M26.4398 79.0135C26.4398 79.0135 29.5734 87.1486 35.414 82.9885C39.7663 80.7678 41.0331 83.0588 41.0331 83.0588C41.0331 83.0588 39.6069 80.5194 35.7151 82.1635C32.2253 75.758 26.4398 79.0135 26.4398 79.0135Z" fill="#2DADAD" />
+                          <Path d="M13.3675 57.332C13.3675 57.332 14.7093 61.9925 18.1476 59.971C20.6683 58.9515 21.2589 60.2828 21.2589 60.2828C21.2589 60.2828 20.591 58.8062 18.355 59.5281C16.732 55.8085 13.3675 57.332 13.3675 57.332Z" fill="#2DADAD" />
+                          <Path d="M38.0766 40.2316C40.3957 40.2316 42.2766 42.1125 42.2766 44.4316V53.8641H33.8754V44.4316C33.8754 42.1125 35.7563 40.2316 38.0766 40.2316Z" fill="#D7DBE1" />
+                          <Path d="M38.284 40.2386C38.284 40.2386 40.998 40.4894 41.0765 45.873C41.1539 51.2566 41.6203 79.7249 41.6203 79.7249C41.6203 79.7249 41.509 86.0437 46.4625 85.6675C51.416 85.2913 77.2535 84.0034 77.2535 84.0034L75.9855 50.9238C75.9855 50.9238 76.4203 40.6464 68.6191 40.2773C65.2957 40.207 38.284 40.2386 38.284 40.2386Z" fill="#EAEEF2" />
+                          <Path d="M48.4722 85.4765C48.4722 85.4765 50.925 85.5117 54.2648 80.3988C57.6035 75.2847 61.8293 79.3687 61.8293 79.3687L64.35 84.6949L48.4722 85.4765Z" fill="#D7DBE1" />
+                          <Path d="M59.1012 77.9496C59.1012 77.9496 63.7547 78.6152 63.3996 87.7418C72.9527 87.5988 97.2187 87.7418 97.2187 87.7418C97.2187 87.7418 96.9328 78.2308 90.9902 77.9496C85.0465 77.6683 59.1012 77.9496 59.1012 77.9496Z" fill="#EAEEF2" />
+                          <Path d="M95.9402 73.5003L94.6171 74.4613C94.1296 74.8152 93.4488 74.7074 93.0937 74.2199L91.091 71.4624C90.798 71.0605 90.8144 70.5109 91.132 70.1277L89.1492 67.3995C85.5328 69.3624 81.014 68.1941 78.8039 64.723C76.5925 61.2519 77.4433 56.6628 80.7515 54.2148C84.0597 51.7679 88.698 52.2964 91.3699 55.4253C94.0417 58.5554 93.8378 63.2183 90.9035 66.1023L92.8968 68.8456C93.3585 68.6628 93.8859 68.8163 94.1789 69.2195L96.1816 71.9769C96.5355 72.4644 96.4277 73.1453 95.9402 73.5003ZM83.605 58.0292C82.2351 59.0253 81.9304 60.9425 82.9265 62.3136C83.9226 63.6835 85.841 63.9882 87.2109 62.9921C88.582 61.996 88.8855 60.0788 87.8894 58.7078C86.8933 57.339 84.9761 57.0355 83.605 58.0292Z" fill="#59DDAF" />
+                          <Path d="M24.5766 36.6046C22.6125 36.6046 21.0199 34.9804 21.0199 32.9765C21.0199 30.9726 22.6125 29.3484 24.5766 29.3484C25.0289 29.3484 25.4777 29.4363 25.8973 29.6074C25.8902 29.5218 25.8867 29.4363 25.8867 29.3484C25.8645 28.1976 26.4656 27.123 27.4606 26.5406C28.4543 25.9582 29.6848 25.9582 30.6785 26.5406C31.6723 27.123 32.2734 28.1976 32.2512 29.3484C32.2523 29.7691 32.1727 30.1851 32.0168 30.5753C32.509 30.273 33.0773 30.1125 33.6551 30.1125C35.4223 30.1488 36.8367 31.5914 36.8367 33.3585C36.8367 35.1257 35.4223 36.5683 33.6551 36.6046H24.5766Z" fill="#2DADAD" />
+                          <Path d="M48.109 53.8417H69.0715C70.3653 53.8417 71.4153 54.8906 71.4153 56.1855C71.4153 57.4792 70.3653 58.5292 69.0715 58.5292H48.109C46.8153 58.5292 45.7653 57.4792 45.7653 56.1855C45.7653 54.8906 46.8153 53.8417 48.109 53.8417Z" fill="white" />
+                          <Path d="M48.109 63.2918H58.6559C59.9508 63.2918 60.9996 64.3406 60.9996 65.6356C60.9996 66.9293 59.9508 67.9793 58.6559 67.9793H48.109C46.8153 67.9793 45.7653 66.9293 45.7653 65.6356C45.7653 64.3406 46.8153 63.2918 48.109 63.2918Z" fill="white" />
+                        </Svg>
+                        <ThemedText style={styles.nftEmptyText}>暂无NFT</ThemedText>
                       </View>
-                      <View style={styles.nftListInfo}>
-                        <ThemedText style={styles.nftListTitle}>NFT商城</ThemedText>
-                        <ThemedText style={styles.nftListSubtitle}>浏览购买</ThemedText>
-                      </View>
-                      <View style={styles.nftListArrow}>
-                        <Ionicons name="chevron-forward" size={16} color="#6b7280" />
-                      </View>
-                    </TouchableOpacity>
-
-                    {/* 我的NFT */}
-                    <TouchableOpacity
-                      style={styles.nftListItem}
-                      onPress={() => routerNav.push('/(tabs)/nft?tab=mynfts')}
-                    >
-                      <View style={styles.nftListIcon}>
-                        <Ionicons name="cube-outline" size={24} color="#8b5cf6" />
-                      </View>
-                      <View style={styles.nftListInfo}>
-                        <ThemedText style={styles.nftListTitle}>我的NFT</ThemedText>
-                        <ThemedText style={styles.nftListSubtitle}>查看资产</ThemedText>
-                      </View>
-                      <View style={styles.nftListArrow}>
-                        <Ionicons name="chevron-forward" size={16} color="#6b7280" />
-                      </View>
-                    </TouchableOpacity>
-
-                    {/* 推荐收益 */}
-                    <TouchableOpacity
-                      style={styles.nftListItem}
-                      onPress={() => routerNav.push('/(tabs)/nft?tab=referral')}
-                    >
-                      <View style={styles.nftListIcon}>
-                        <Ionicons name="people-outline" size={24} color="#8b5cf6" />
-                      </View>
-                      <View style={styles.nftListInfo}>
-                        <ThemedText style={styles.nftListTitle}>推荐收益</ThemedText>
-                        <ThemedText style={styles.nftListSubtitle}>邀请好友</ThemedText>
-                      </View>
-                      <View style={styles.nftListArrow}>
-                        <Ionicons name="chevron-forward" size={16} color="#6b7280" />
-                      </View>
-                    </TouchableOpacity>
-
-                    {/* 交易记录 */}
-                    <TouchableOpacity
-                      style={styles.nftListItem}
-                      onPress={() => routerNav.push('/(tabs)/nft?tab=history')}
-                    >
-                      <View style={styles.nftListIcon}>
-                        <Ionicons name="time-outline" size={24} color="#8b5cf6" />
-                      </View>
-                      <View style={styles.nftListInfo}>
-                        <ThemedText style={styles.nftListTitle}>交易记录</ThemedText>
-                        <ThemedText style={styles.nftListSubtitle}>查看历史</ThemedText>
-                      </View>
-                      <View style={styles.nftListArrow}>
-                        <Ionicons name="chevron-forward" size={16} color="#6b7280" />
-                      </View>
-                    </TouchableOpacity>
+                    )}
                   </View>
                 )}
               </View>
@@ -2670,6 +2668,36 @@ export default function HomeScreen() {
             <ThemedText style={[styles.modalTitle, { color: isDark ? '#fff' : '#333' }]}>
               转账 {selectedToken?.symbol || currentChain.symbol}
             </ThemedText>
+
+            {/* 代币选择按钮 */}
+            <TouchableOpacity
+              style={[styles.tokenSelector, {
+                backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
+                borderColor: isDark ? '#718096' : '#E2E8F0'
+              }]}
+              onPress={() => {
+                // 显示代币选择弹窗
+                setTokenSelectModalVisible(true);
+              }}
+            >
+              <View style={styles.tokenSelectorContent}>
+                <View style={styles.tokenInfo}>
+                  {selectedToken?.logo && (
+                    <Image source={{ uri: selectedToken.logo }} style={styles.tokenLogo} />
+                  )}
+                  <View style={styles.tokenItemDetails}>
+                    <ThemedText style={[styles.tokenSymbol, { color: isDark ? '#fff' : '#333' }]}>
+                      {selectedToken?.symbol || currentChain.symbol}
+                    </ThemedText>
+                    <ThemedText style={[styles.tokenName, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                      {selectedToken?.name || currentChain.name}
+                    </ThemedText>
+                  </View>
+                </View>
+                <Ionicons name="chevron-down" size={20} color={isDark ? '#CBD5E0' : '#718096'} />
+              </View>
+            </TouchableOpacity>
+
             {selectedToken && (
               <ThemedText style={[styles.tokenBalanceInfo, { color: isDark ? '#CBD5E0' : '#718096' }]}>
                 可用余额: {selectedToken?.balance ? formatBalancePrecise(selectedToken.balance) : '--'} {selectedToken?.symbol}
@@ -2754,6 +2782,103 @@ export default function HomeScreen() {
             </View>
           </Animated.View>
         </Animated.View>
+      </Modal>
+
+      {/* 代币选择弹窗 */}
+      <Modal
+        visible={tokenSelectModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setTokenSelectModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.tokenSelectModal, {
+            backgroundColor: isDark ? '#2D3748' : '#fff'
+          }]}>
+            <View style={styles.tokenSelectHeader}>
+              <ThemedText style={[styles.tokenSelectTitle, { color: isDark ? '#fff' : '#333' }]}>
+                选择代币
+              </ThemedText>
+              <TouchableOpacity
+                onPress={() => setTokenSelectModalVisible(false)}
+                style={styles.closeButton}
+              >
+                <Ionicons name="close" size={24} color={isDark ? '#fff' : '#333'} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.tokenList} showsVerticalScrollIndicator={false}>
+              {/* 主币选项 */}
+              <TouchableOpacity
+                style={[styles.tokenItem, {
+                  backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
+                  borderColor: isDark ? '#718096' : '#E2E8F0'
+                }]}
+                onPress={() => {
+                  const mainToken = {
+                    symbol: currentChain.symbol,
+                    name: currentChain.name,
+                    address: '0x0000000000000000000000000000000000000000',
+                    decimals: 18,
+                    balance: currentTokens.find(t => t.symbol === currentChain.symbol)?.balance || '0',
+                    logo: currentChain.logo || currentChain.icon
+                  };
+                  setSelectedToken(mainToken);
+                  setTokenSelectModalVisible(false);
+                }}
+              >
+                <View style={styles.tokenItemContent}>
+                  <Image source={{ uri: currentChain.logo || currentChain.icon }} style={styles.tokenItemLogo} />
+                  <View style={styles.tokenItemDetails}>
+                    <ThemedText style={[styles.tokenItemSymbol, { color: isDark ? '#fff' : '#333' }]}>
+                      {currentChain.symbol}
+                    </ThemedText>
+                    <ThemedText style={[styles.tokenItemName, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                      {currentChain.name}
+                    </ThemedText>
+                  </View>
+                  <ThemedText style={[styles.tokenItemBalance, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                    {formatBalancePrecise(currentTokens.find(t => t.symbol === currentChain.symbol)?.balance || '0')}
+                  </ThemedText>
+                </View>
+              </TouchableOpacity>
+
+              {/* 其他代币选项 */}
+              {currentTokens
+                .filter(token => token.symbol !== currentChain.symbol)
+                .map((token, index) => (
+                  <TouchableOpacity
+                    key={`${token.address}-${index}`}
+                    style={[styles.tokenItem, {
+                      backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
+                      borderColor: isDark ? '#718096' : '#E2E8F0'
+                    }]}
+                    onPress={() => {
+                      setSelectedToken(token);
+                      setTokenSelectModalVisible(false);
+                    }}
+                  >
+                    <View style={styles.tokenItemContent}>
+                      {token.logo && (
+                        <Image source={{ uri: token.logo }} style={styles.tokenItemLogo} />
+                      )}
+                      <View style={styles.tokenItemDetails}>
+                        <ThemedText style={[styles.tokenItemSymbol, { color: isDark ? '#fff' : '#333' }]}>
+                          {token.symbol}
+                        </ThemedText>
+                        <ThemedText style={[styles.tokenItemName, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                          {token.name}
+                        </ThemedText>
+                      </View>
+                      <ThemedText style={[styles.tokenItemBalance, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                        {formatBalancePrecise(token.balance)}
+                      </ThemedText>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+            </ScrollView>
+          </View>
+        </View>
       </Modal>
 
       {/* 钱包类型选择弹窗 */}
@@ -3648,6 +3773,7 @@ const styles = StyleSheet.create({
   },
   header: {
     ...TITLE_HEIGHT_CONFIG,
+    minHeight: 30,
   },
   walletIcon: {
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
@@ -4078,7 +4204,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   userAvatarSection: {
-    marginTop: Platform.OS === 'ios' ? 15 : 5,
+    marginTop: Platform.OS === 'ios' ? -17 : -23,
     marginBottom: 8,
     marginHorizontal: 12,
     alignItems: 'center',
@@ -4515,6 +4641,57 @@ const styles = StyleSheet.create({
   nftListContent: {
     paddingTop: 20,
   },
+  nftOwnedItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    marginBottom: 8,
+  },
+  nftOwnedIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#1A1A1A',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  nftOwnedIconInner: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#18AD53',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  nftOwnedIconText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  nftOwnedName: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1A1A1A',
+  },
+  nftOwnedQuantity: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1A1A1A',
+  },
+  nftEmptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
+  },
+  nftEmptyText: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginTop: 8,
+  },
   nftRow: {
     justifyContent: 'space-between',
     marginBottom: 16,
@@ -4894,6 +5071,7 @@ const styles = StyleSheet.create({
   tokenInfo: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
   },
   tokenIcon: {
     width: 40,
@@ -5563,5 +5741,82 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginTop: 16,
     textAlign: 'center',
+  },
+
+  // 代币选择相关样式
+  tokenSelector: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginBottom: 16,
+  },
+  tokenSelectorContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  tokenLogo: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    marginRight: 12,
+  },
+
+  // 代币选择弹窗样式
+  tokenSelectModal: {
+    margin: 20,
+    borderRadius: 16,
+    maxHeight: '80%',
+    minHeight: 400,
+  },
+  tokenSelectHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  tokenSelectTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  tokenList: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  tokenItem: {
+    borderWidth: 1,
+    borderRadius: 12,
+    marginVertical: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  tokenItemContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  tokenItemLogo: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    marginRight: 12,
+  },
+  tokenItemDetails: {
+    flex: 1,
+  },
+  tokenItemSymbol: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  tokenItemName: {
+    fontSize: 12,
+  },
+  tokenItemBalance: {
+    fontSize: 14,
+    fontWeight: '500',
   },
 });

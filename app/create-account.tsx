@@ -47,6 +47,10 @@ export default function CreateAccountScreen() {
     router.push('/import-wallet');
   };
 
+  const handleSwitchAccount = () => {
+    router.push('/switch-account');
+  };
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
@@ -94,6 +98,14 @@ export default function CreateAccountScreen() {
             activeOpacity={0.8}
           >
             <Text style={styles.importButtonText}>导入已有钱包</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.switchButton}
+            onPress={handleSwitchAccount}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.switchButtonText}>切换账户</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -188,6 +200,30 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   importButtonText: {
+    color: '#1F2937',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    letterSpacing: 0.3,
+  },
+  switchButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 25,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    shadowColor: '#000000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  switchButtonText: {
     color: '#1F2937',
     fontSize: 16,
     fontWeight: '600',

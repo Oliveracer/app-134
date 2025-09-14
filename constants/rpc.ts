@@ -61,6 +61,7 @@ export interface TokenInfo {
   name: string;
   decimals: number;
   balance?: string;
+  logo?: string;
 }
 
 // 默认代币列表

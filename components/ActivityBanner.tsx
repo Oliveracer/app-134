@@ -108,6 +108,12 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
   };
 
   const handleBannerPress = (banner: BannerItem) => {
+    // 如果是NFT轮播图，直接跳转到NFT页面
+    if (banner.id === 'lif-genesis-nft') {
+      router.push('/(tabs)/nft');
+      return;
+    }
+
     setSelectedBanner(banner);
     setModalVisible(true);
     showModalAnimation();
@@ -303,6 +309,40 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
                   </View>
                 </LinearGradient>
               </View>
+            );
+          } else if (banner.id === 'lif-genesis-nft') {
+            // 第三张轮播图：Lif 创世 NFT
+            return (
+              <TouchableOpacity
+                key={banner.id}
+                activeOpacity={0.9}
+                onPress={() => handleBannerPress(banner)}
+                style={styles.bannerCard}
+              >
+                <View style={styles.nftCard}>
+                  {/* 背景图片 */}
+                  <Image
+                    source={require('../assets/img/6903.png')}
+                    style={styles.nftBackgroundImage}
+                    contentFit="cover"
+                  />
+
+                  {/* 左侧文字内容 */}
+                  <View style={styles.nftContent}>
+                    <ThemedText style={styles.nftTitle}>限量版 Lif 创世 NFT</ThemedText>
+                    <ThemedText style={styles.nftDescription}>解锁平台特权身份,畅享智能健康与生态优先权</ThemedText>
+
+                    {/* GO按钮 */}
+                    <TouchableOpacity
+                      style={styles.nftGoButton}
+                      activeOpacity={0.8}
+                      onPress={() => handleBannerPress(banner)}
+                    >
+                      <ThemedText style={styles.nftGoButtonText}>GO &gt;</ThemedText>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </TouchableOpacity>
             );
           } else {
             // 默认轮播图
@@ -650,5 +690,57 @@ const styles = StyleSheet.create({
   kycImage: {
     width: '100%',
     height: '100%',
+  },
+
+  // NFT轮播图样式
+  nftCard: {
+    flex: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  nftBackgroundImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  nftContent: {
+    position: 'absolute',
+    left: 16,
+    top: 16,
+    bottom: 16,
+    width: '70%',
+    justifyContent: 'space-between',
+  },
+  nftTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginBottom: 6,
+    lineHeight: 18,
+  },
+  nftDescription: {
+    fontSize: 10,
+    color: '#B0B0B0',
+    lineHeight: 14,
+    marginBottom: 12,
+  },
+  nftGoButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    alignSelf: 'flex-start',
+  },
+  nftGoButtonText: {
+    color: '#000000',
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

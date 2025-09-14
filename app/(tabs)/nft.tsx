@@ -646,6 +646,18 @@ export default function NFTScreen() {
         fetchUserNFTs();
       }, 5000); // 5秒后刷新NFT列表
 
+      // 跳转到新增收货地址页面
+      setTimeout(() => {
+        router.push({
+          pathname: '/add-shipping-address',
+          params: {
+            nftId: selectedCollection.id,
+            nftName: selectedCollection.name,
+            purchaseId: order_id,
+          }
+        });
+      }, 2000);
+
     } catch (error: any) {
       console.error('购买失败:', error);
       ToastManager.show(error.message || '购买失败', 'error');

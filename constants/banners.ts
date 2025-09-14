@@ -26,6 +26,14 @@ export const ACTIVITY_BANNERS: BannerData[] = [
     buttonText: 'GO',
     link: 'https://life-mainnet.com/kyc',
   },
+  {
+    id: 'lif-genesis-nft',
+    image: require('../assets/img/6903.png'),
+    title: '限量版 Lif 创世 NFT',
+    description: '解锁平台特权身份,畅享智能健康与生态优先权',
+    buttonText: 'GO >',
+    link: 'nft',
+  },
 ];
 
 // 调整后的图片尺寸配置（更适合手机端全屏展示）
