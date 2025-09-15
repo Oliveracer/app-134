@@ -1760,6 +1760,22 @@ export default function HomeScreen() {
     ...chain
   }));
 
+  // 获取链图标
+  const getChainIcon = (chainKey: string) => {
+    switch (chainKey.toLowerCase()) {
+      case 'life':
+        return require('@/assets/pic/life.png');
+      case 'eth':
+      case 'ethereum':
+        return require('@/assets/pic/eth.png');
+      case 'bnb':
+      case 'bsc':
+        return require('@/assets/pic/bnb.png');
+      default:
+        return require('@/assets/pic/life.png'); // 默认使用LIF图标
+    }
+  };
+
   const currentChain = CHAINS[selectedChain];
   const currentTokens = tokens[selectedChain] || [];
 
@@ -2127,11 +2143,11 @@ export default function HomeScreen() {
               <TouchableOpacity
                 style={styles.functionButton}
                 onPress={() => {
-                  // 打开转账弹窗时自动选择默认代币（主币）
+                  // 直接打开转账弹框，默认使用当前主币
                   const defaultToken = {
                     symbol: currentChain.symbol,
                     name: currentChain.name,
-                    address: '0x0000000000000000000000000000000000000000', // 主币地址
+                    address: '0x0000000000000000000000000000000000000000',
                     decimals: 18,
                     balance: currentTokens.find(t => t.symbol === currentChain.symbol)?.balance || '0',
                     logo: currentChain.logo || currentChain.icon
@@ -2666,43 +2682,32 @@ export default function HomeScreen() {
             }
           ]}>
             <ThemedText style={[styles.modalTitle, { color: isDark ? '#fff' : '#333' }]}>
-              转账 {selectedToken?.symbol || currentChain.symbol}
+              转账 {currentChain.symbol}
             </ThemedText>
 
             {/* 代币选择按钮 */}
-            <TouchableOpacity
-              style={[styles.tokenSelector, {
-                backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
-                borderColor: isDark ? '#718096' : '#E2E8F0'
-              }]}
-              onPress={() => {
-                // 显示代币选择弹窗
-                setTokenSelectModalVisible(true);
-              }}
-            >
-              <View style={styles.tokenSelectorContent}>
-                <View style={styles.tokenInfo}>
-                  {selectedToken?.logo && (
-                    <Image source={{ uri: selectedToken.logo }} style={styles.tokenLogo} />
-                  )}
-                  <View style={styles.tokenItemDetails}>
-                    <ThemedText style={[styles.tokenSymbol, { color: isDark ? '#fff' : '#333' }]}>
-                      {selectedToken?.symbol || currentChain.symbol}
-                    </ThemedText>
-                    <ThemedText style={[styles.tokenName, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                      {selectedToken?.name || currentChain.name}
-                    </ThemedText>
-                  </View>
-                </View>
-                <Ionicons name="chevron-down" size={20} color={isDark ? '#CBD5E0' : '#718096'} />
-              </View>
-            </TouchableOpacity>
-
-            {selectedToken && (
-              <ThemedText style={[styles.tokenBalanceInfo, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                可用余额: {selectedToken?.balance ? formatBalancePrecise(selectedToken.balance) : '--'} {selectedToken?.symbol}
+            {/* 当前余额显示区域 */}
+            <View style={styles.currentBalanceSection}>
+              <Image
+                source={getChainIcon(selectedChain)}
+                style={styles.currentBalanceIcon}
+              />
+              <ThemedText style={[styles.currentBalanceText, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                当前余额{formatBalancePrecise(currentTokens.find(t => t.symbol === currentChain.symbol)?.balance || '0')}
               </ThemedText>
-            )}
+            </View>
+
+            {/* USDT余额显示区域 */}
+            <View style={styles.usdtBalanceSection}>
+              <Image
+                source={require('@/assets/pic/usdt.png')}
+                style={styles.usdtBalanceIcon}
+              />
+              <ThemedText style={[styles.usdtBalanceText, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                USDT余额{formatBalancePrecise(currentTokens.find(t => t.symbol === 'USDT')?.balance || '0')}
+              </ThemedText>
+            </View>
+
             <View style={styles.addressInputContainer}>
               <TextInput
                 style={[styles.addressInput, {
@@ -2784,102 +2789,6 @@ export default function HomeScreen() {
         </Animated.View>
       </Modal>
 
-      {/* 代币选择弹窗 */}
-      <Modal
-        visible={tokenSelectModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setTokenSelectModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.tokenSelectModal, {
-            backgroundColor: isDark ? '#2D3748' : '#fff'
-          }]}>
-            <View style={styles.tokenSelectHeader}>
-              <ThemedText style={[styles.tokenSelectTitle, { color: isDark ? '#fff' : '#333' }]}>
-                选择代币
-              </ThemedText>
-              <TouchableOpacity
-                onPress={() => setTokenSelectModalVisible(false)}
-                style={styles.closeButton}
-              >
-                <Ionicons name="close" size={24} color={isDark ? '#fff' : '#333'} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView style={styles.tokenList} showsVerticalScrollIndicator={false}>
-              {/* 主币选项 */}
-              <TouchableOpacity
-                style={[styles.tokenItem, {
-                  backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
-                  borderColor: isDark ? '#718096' : '#E2E8F0'
-                }]}
-                onPress={() => {
-                  const mainToken = {
-                    symbol: currentChain.symbol,
-                    name: currentChain.name,
-                    address: '0x0000000000000000000000000000000000000000',
-                    decimals: 18,
-                    balance: currentTokens.find(t => t.symbol === currentChain.symbol)?.balance || '0',
-                    logo: currentChain.logo || currentChain.icon
-                  };
-                  setSelectedToken(mainToken);
-                  setTokenSelectModalVisible(false);
-                }}
-              >
-                <View style={styles.tokenItemContent}>
-                  <Image source={{ uri: currentChain.logo || currentChain.icon }} style={styles.tokenItemLogo} />
-                  <View style={styles.tokenItemDetails}>
-                    <ThemedText style={[styles.tokenItemSymbol, { color: isDark ? '#fff' : '#333' }]}>
-                      {currentChain.symbol}
-                    </ThemedText>
-                    <ThemedText style={[styles.tokenItemName, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                      {currentChain.name}
-                    </ThemedText>
-                  </View>
-                  <ThemedText style={[styles.tokenItemBalance, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                    {formatBalancePrecise(currentTokens.find(t => t.symbol === currentChain.symbol)?.balance || '0')}
-                  </ThemedText>
-                </View>
-              </TouchableOpacity>
-
-              {/* 其他代币选项 */}
-              {currentTokens
-                .filter(token => token.symbol !== currentChain.symbol)
-                .map((token, index) => (
-                  <TouchableOpacity
-                    key={`${token.address}-${index}`}
-                    style={[styles.tokenItem, {
-                      backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
-                      borderColor: isDark ? '#718096' : '#E2E8F0'
-                    }]}
-                    onPress={() => {
-                      setSelectedToken(token);
-                      setTokenSelectModalVisible(false);
-                    }}
-                  >
-                    <View style={styles.tokenItemContent}>
-                      {token.logo && (
-                        <Image source={{ uri: token.logo }} style={styles.tokenItemLogo} />
-                      )}
-                      <View style={styles.tokenItemDetails}>
-                        <ThemedText style={[styles.tokenItemSymbol, { color: isDark ? '#fff' : '#333' }]}>
-                          {token.symbol}
-                        </ThemedText>
-                        <ThemedText style={[styles.tokenItemName, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                          {token.name}
-                        </ThemedText>
-                      </View>
-                      <ThemedText style={[styles.tokenItemBalance, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                        {formatBalancePrecise(token.balance)}
-                      </ThemedText>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
 
       {/* 钱包类型选择弹窗 */}
       <Modal
@@ -3190,24 +3099,30 @@ export default function HomeScreen() {
                 onBarcodeScanned={(result) => {
                   const scannedData = result.data;
                   if (scannedData && scannedData.startsWith('0x') && scannedData.length === 42) {
-                    // 如果是从首页扫码按钮触发的，直接复制地址到剪贴板
-                    if (!transferModalVisible) {
-                      Clipboard.setString(scannedData);
-                      ToastManager.success({
-                        title: '扫码成功',
-                        message: '地址已复制到剪贴板',
-                      });
-                      setScannerModalVisible(false);
-                    } else {
-                      // 如果是从转账弹框触发的，填入接收地址
-                      setRecipientAddress(scannedData);
-                      // 直接关闭扫码弹窗，不重新打开转账弹窗
-                      setScannerModalVisible(false);
-                      ToastManager.success({
-                        title: '扫码成功',
-                        message: '已填入接收地址',
-                      });
-                    }
+                    // 扫码后自动弹出转账弹框并填入地址
+                    setRecipientAddress(scannedData);
+                    setScannerModalVisible(false);
+
+                    // 设置默认主币
+                    const defaultToken = {
+                      symbol: currentChain.symbol,
+                      name: currentChain.name,
+                      address: '0x0000000000000000000000000000000000000000',
+                      decimals: 18,
+                      balance: currentTokens.find(t => t.symbol === currentChain.symbol)?.balance || '0',
+                      logo: currentChain.logo || currentChain.icon
+                    };
+                    setSelectedToken(defaultToken);
+
+                    // 打开转账弹框
+                    setTimeout(() => {
+                      setTransferModalVisible(true);
+                    }, 300);
+
+                    ToastManager.success({
+                      title: '扫码成功',
+                      message: '已填入接收地址，请选择转账金额',
+                    });
                   } else {
                     ToastManager.error({
                       title: '无效的二维码',
@@ -5743,24 +5658,39 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // 代币选择相关样式
-  tokenSelector: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginBottom: 16,
-  },
-  tokenSelectorContent: {
+  // 当前余额显示样式
+  currentBalanceSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    marginBottom: 12,
+    paddingHorizontal: 16,
   },
-  tokenLogo: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    marginRight: 12,
+  currentBalanceIcon: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    marginRight: 8,
+  },
+  currentBalanceText: {
+    fontSize: 10,
+    fontWeight: 'normal',
+  },
+  // USDT余额显示样式
+  usdtBalanceSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+    paddingHorizontal: 16,
+  },
+  usdtBalanceIcon: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    marginRight: 8,
+  },
+  usdtBalanceText: {
+    fontSize: 10,
+    fontWeight: 'normal',
   },
 
   // 代币选择弹窗样式

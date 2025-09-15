@@ -22,7 +22,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useWallet } from '@/contexts/WalletContext';
 import { usePaymentPassword } from '@/contexts/PaymentPasswordContext';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter, useGlobalSearchParams } from 'expo-router';
+import { useRouter, useGlobalSearchParams, useLocalSearchParams } from 'expo-router';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomButton } from '@/components/CustomButton';
@@ -115,6 +115,7 @@ export default function NFTScreen() {
   const isDark = colorScheme === 'dark';
   const router = useRouter();
   const searchParams = useGlobalSearchParams();
+  const localParams = useLocalSearchParams();
   const { walletMode, currentAddress, getAccount } = useWallet();
   const { isPasswordSet, isPasswordVerified, resetPasswordVerification } = usePaymentPassword();
   const [paymentPasswordVerifyModalVisible, setPaymentPasswordVerifyModalVisible] = useState(false);
@@ -202,6 +203,25 @@ export default function NFTScreen() {
       setRefreshingCollections(false);
     }
   };
+
+  // 处理从NFT详情页面返回的购买请求
+  useEffect(() => {
+    if (localParams.action === 'purchase' && localParams.nftId) {
+      // 找到对应的NFT集合
+      const targetCollection = collections.find(col => col.id === localParams.nftId);
+      if (targetCollection) {
+        setSelectedCollection(targetCollection);
+        // 设置推荐码
+        if (localParams.referralCode) {
+          setReferralCode(localParams.referralCode as string);
+        }
+        // 打开购买弹窗
+        setPurchaseModalVisible(true);
+        // 重置密码验证状态
+        resetPasswordVerification();
+      }
+    }
+  }, [localParams, collections]);
 
   // 获取用户NFT
   const fetchUserNFTs = async (refresh = false) => {
@@ -798,9 +818,18 @@ export default function NFTScreen() {
           setReferralCode(''); // 清空推荐码
         }
 
-        setPurchaseModalVisible(true);
-        // 打开购买弹窗时，重置密码验证状态
-        resetPasswordVerification();
+        // 跳转到NFT详情页面
+        router.push({
+          pathname: '/nft-detail',
+          params: {
+            nftId: item.id,
+            nftName: item.name,
+            nftPrice: item.price,
+            nftImageUrl: item.image_url,
+            isActive: item.sale_info.is_active.toString(),
+            hasSupply: item.sale_info.has_supply.toString(),
+          }
+        });
       }}
     >
       <View style={styles.imageContainer}>

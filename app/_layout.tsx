@@ -44,6 +44,7 @@ export default function RootLayout() {
                 <Stack.Screen name="import-wallet" options={{ headerShown: false }} />
                 <Stack.Screen name="switch-account" options={{ headerShown: false }} />
                 <Stack.Screen name="add-shipping-address" options={{ headerShown: false }} />
+                <Stack.Screen name="nft-detail" options={{ headerShown: false }} />
                 <Stack.Screen name="+not-found" />
               </Stack>
               <StatusBar style="auto" />
