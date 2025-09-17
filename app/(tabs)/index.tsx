@@ -1849,6 +1849,8 @@ export default function HomeScreen() {
   };
 
   const fetchUserNFTs = async (isRefresh = false) => {
+    if (!currentAddress) return;
+
     if (isRefresh) {
       setRefreshingNFTs(true);
     } else {
@@ -1856,17 +1858,20 @@ export default function HomeScreen() {
     }
 
     try {
-      const response = await fetch(`https://api.lifechain.network/api/nft/user-nfts?wallet_address=${currentAddress}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${currentAddress}`,
-        },
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/wallet/users/${currentAddress}/nfts`,
+        {
+          headers: {
+            'X-Wallet-Address': currentAddress,
+          },
+        }
+      );
 
       if (response.ok) {
         const data = await response.json();
-        setUserNFTs(data.nfts || []);
+        if (data.success) {
+          setUserNFTs(data.data.nfts || []);
+        }
       }
     } catch (error) {
       console.error('获取用户NFT失败:', error);
@@ -1893,7 +1898,7 @@ export default function HomeScreen() {
         />
       </View>
       <View style={styles.nftCollectionInfo}>
-        <ThemedText style={styles.nftCollectionName} numberOfLines={1}>
+        <ThemedText style={styles.nftListTitle} numberOfLines={1}>
           {item.name}
         </ThemedText>
         <ThemedText style={styles.nftCollectionPrice}>
@@ -1942,6 +1947,24 @@ export default function HomeScreen() {
       fetchCollections();
       fetchUserNFTs();
     }
+  }, [currentAddress, isWalletAvailable]);
+
+  // 监听页面焦点变化，刷新NFT数据
+  useEffect(() => {
+    const handleFocus = () => {
+      if (currentAddress && isWalletAvailable) {
+        fetchUserNFTs();
+        fetchCollections();
+      }
+    };
+
+    // 当组件挂载时刷新一次
+    handleFocus();
+
+    // 设置定时器定期刷新NFT数据
+    const interval = setInterval(handleFocus, 30000); // 30秒刷新一次
+
+    return () => clearInterval(interval);
   }, [currentAddress, isWalletAvailable]);
 
   return (
@@ -2401,37 +2424,23 @@ export default function HomeScreen() {
                   </View>
                 ) : (
                   <View style={styles.nftList}>
-                    {/* 购买的NFT列表 */}
+                    {/* NFT收藏列表 - 左对齐列表形式 */}
                     {userNFTs.length > 0 ? (
                       <>
-                        {userNFTs.slice(0, 3).map((nft, index) => (
-                          <View key={`${nft.collection_id}-${nft.sequence_id}`} style={styles.nftOwnedItem}>
-                            <View style={styles.nftOwnedIcon}>
-                              <View style={styles.nftOwnedIconInner}>
-                                <ThemedText style={styles.nftOwnedIconText}>V</ThemedText>
-                              </View>
-                            </View>
-                            <ThemedText style={styles.nftOwnedName} numberOfLines={1}>
-                              {nft.collection_name} #{nft.sequence_id}
-                            </ThemedText>
-                            <ThemedText style={styles.nftOwnedQuantity}>1</ThemedText>
-                          </View>
-                        ))}
-                        {userNFTs.length > 3 && (
-                          <TouchableOpacity
-                            style={styles.nftOwnedItem}
-                            onPress={() => routerNav.push('/(tabs)/nft?tab=mynfts')}
-                            activeOpacity={0.8}
-                          >
-                            <View style={styles.nftOwnedIcon}>
-                              <View style={styles.nftOwnedIconInner}>
-                                <ThemedText style={styles.nftOwnedIconText}>+</ThemedText>
-                              </View>
-                            </View>
-                            <ThemedText style={styles.nftOwnedName}>更多NFT</ThemedText>
-                            <ThemedText style={styles.nftOwnedQuantity}>{userNFTs.length - 3}</ThemedText>
-                          </TouchableOpacity>
-                        )}
+                        {/* 显示LIF创世NFT - 列表形式 */}
+                        <TouchableOpacity
+                          style={styles.nftListItem}
+                          onPress={() => routerNav.push('/(tabs)/nft?tab=mynfts')}
+                          activeOpacity={0.7}
+                        >
+                          <Image
+                            source={require('@/assets/pic/life.png')}
+                            style={styles.nftListIcon}
+                            resizeMode="contain"
+                          />
+                          <ThemedText style={styles.nftListTitle}>Lif 创世 NFT</ThemedText>
+                          <ThemedText style={styles.nftListCount}>{userNFTs.length}</ThemedText>
+                        </TouchableOpacity>
                       </>
                     ) : (
                       <View style={styles.nftEmptyState}>
@@ -2721,7 +2730,7 @@ export default function HomeScreen() {
                 onChangeText={setRecipientAddress}
               />
               <TouchableOpacity
-                style={[styles.scanButton, { backgroundColor: '#8b5cf6' }]}
+                style={[styles.scanButton, { backgroundColor: '#f5f5f5' }]}
                 onPress={async () => {
                   if (!permission?.granted) {
                     const result = await requestPermission();
@@ -2740,7 +2749,7 @@ export default function HomeScreen() {
                   });
                 }}
               >
-                <Ionicons name="scan" size={20} color="white" />
+                <Ionicons name="scan" size={20} color="#333333" />
               </TouchableOpacity>
             </View>
             <View style={styles.amountInputContainer}>
@@ -2757,7 +2766,7 @@ export default function HomeScreen() {
                 keyboardType="numeric"
               />
               <TouchableOpacity
-                style={[styles.maxButton, { backgroundColor: '#8b5cf6' }]}
+                style={[styles.maxButton, { backgroundColor: '#f5f5f5' }]}
                 onPress={handleMaxAmount}
               >
                 <ThemedText style={styles.maxButtonText}>MAX</ThemedText>
@@ -2780,7 +2789,8 @@ export default function HomeScreen() {
               <PrimaryButton
                 title={walletMode === 'internal' ? "确认" : "生成签名"}
                 onPress={handleTransfer}
-                backgroundColor="#8b5cf6"
+                backgroundColor="#f5f5f5"
+                textColor="#333333"
                 fullWidth={true}
                 style={styles.modalButton}
               />
@@ -3173,14 +3183,27 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.qrCodeContainer}>
+            <TouchableOpacity
+              style={styles.qrCodeContainer}
+              onPress={async () => {
+                try {
+                  await Clipboard.setStringAsync(currentAddress);
+                  ToastManager.show('钱包地址已复制到剪切板', 'success');
+                  setQrCodeModalVisible(false);
+                } catch (error) {
+                  console.error('复制失败:', error);
+                  ToastManager.show('复制失败，请重试', 'error');
+                }
+              }}
+              activeOpacity={0.8}
+            >
               <QRCode
                 value={currentAddress}
                 size={260}
                 color={isDark ? '#fff' : '#000'}
                 backgroundColor={isDark ? '#2D3748' : '#fff'}
               />
-            </View>
+            </TouchableOpacity>
 
             <ThemedText style={[styles.qrAddressText, { color: isDark ? '#CBD5E0' : '#718096' }]}>
               {currentAddress}
@@ -4471,15 +4494,15 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   nftContent: {
-    padding: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'flex-start',
+    justifyContent: 'flex-start',
     minHeight: 200,
   },
   nftEmptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
+    width: '100%',
   },
   nftEmptyTitle: {
     fontSize: 18,
@@ -4494,49 +4517,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   nftList: {
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-  },
-  nftListItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f8f9fa',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 1,
-    },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  nftListIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#f0f0ff',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
   },
   nftListInfo: {
     flex: 1,
-  },
-  nftListTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1a1a1a',
-    marginBottom: 4,
-  },
-  nftListSubtitle: {
-    fontSize: 13,
-    color: '#6b7280',
   },
   nftListArrow: {
     justifyContent: 'center',
@@ -4552,9 +4537,6 @@ const styles = StyleSheet.create({
   nftLoadingText: {
     fontSize: 16,
     color: '#8b5cf6',
-  },
-  nftListContent: {
-    paddingTop: 20,
   },
   nftOwnedItem: {
     flexDirection: 'row',
@@ -4597,10 +4579,37 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1A1A1A',
   },
+
+  // NFT列表样式 - 横向撑满的长条条
+  nftListItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    height: 40,
+  },
+  nftListIcon: {
+    width: 32,
+    height: 32,
+    marginRight: 12,
+  },
+  nftListTitle: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#000000',
+  },
+  nftListCount: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#000000',
+  },
   nftEmptyState: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 20,
+    paddingVertical: 40,
+    paddingHorizontal: 20,
+    width: '100%',
+    height: 200,
   },
   nftEmptyText: {
     fontSize: 14,
@@ -4647,12 +4656,6 @@ const styles = StyleSheet.create({
   },
   nftCollectionInfo: {
     padding: 12,
-  },
-  nftCollectionName: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1A202C',
-    marginBottom: 4,
   },
   nftCollectionPrice: {
     fontSize: 12,
@@ -5222,7 +5225,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   maxButtonText: {
-    color: 'white',
+    color: '#333333',
     fontSize: 14,
     fontWeight: '600',
   },
