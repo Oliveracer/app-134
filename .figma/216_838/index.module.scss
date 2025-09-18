@@ -1,0 +1,19 @@
+* {
+  box-sizing: border-box;
+}
+
+.ellipse580 {
+  display: flex;
+  align-items: center;
+  border-radius: 50%;
+  box-shadow: 0px 3px 4px 0px #00000024;
+  background: #21c161;
+  padding: 17px;
+  width: 49px;
+  height: 49px;
+
+  .bell01 {
+    width: 15px;
+    height: 15px;
+  }
+}

@@ -23,6 +23,8 @@ import { KycForm } from '@/components/KycForm';
 import WalletVerificationModal from '@/components/WalletVerificationModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
+import { Alert } from 'react-native';
 
 const { width: screenWidth } = Dimensions.get('window');
 const BANNER_WIDTH = screenWidth - 24; // 左右各留12px边距
@@ -135,6 +137,21 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
       }
     } catch (error) {
       console.error('打开链接失败:', error);
+    }
+  };
+
+  // 复制钱包地址
+  const handleCopyWalletAddress = async () => {
+    if (currentWalletAddress) {
+      try {
+        await Clipboard.setStringAsync(currentWalletAddress);
+        Alert.alert('复制成功', '钱包地址已复制到剪贴板');
+      } catch (error) {
+        console.error('复制失败:', error);
+        Alert.alert('复制失败', '无法复制钱包地址');
+      }
+    } else {
+      Alert.alert('提示', '钱包地址不可用');
     }
   };
 
@@ -431,12 +448,25 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
                 </View>
               ) : (
                 <View style={styles.modalTextContent}>
-                  <ThemedText style={[styles.modalTitle, { color: isDark ? '#fff' : '#333' }]}>
-                    {selectedBanner.title}
-                  </ThemedText>
-                  <ThemedText style={[styles.modalDescription, { color: isDark ? '#CBD5E0' : '#718096' }]}>
-                    {selectedBanner.description}
-                  </ThemedText>
+
+
+                  {/* 专属福利弹框添加复制钱包地址按钮 */}
+                  {selectedBanner.id === 'exclusive-benefits' && (
+                    <View style={styles.copyAddressContainer}>
+                      <ThemedText style={[styles.copyAddressHint, { color: isDark ? '#CBD5E0' : '#718096' }]}>
+                        请复制地址跳转链接领取福利
+                      </ThemedText>
+                      <CustomButton
+                        title="复制钱包地址"
+                        onPress={handleCopyWalletAddress}
+                        variant="secondary"
+                        backgroundColor={isDark ? '#4A5568' : '#F7FAFC'}
+                        textColor={isDark ? '#fff' : '#333'}
+                        style={styles.copyAddressButton}
+                      />
+                    </View>
+                  )}
+
                   {selectedBanner.buttonText && (
                     <CustomButton
                       title={selectedBanner.buttonText}
@@ -572,6 +602,19 @@ const styles = StyleSheet.create({
     paddingVertical: 12, // 增加垂直内边距
     minHeight: 48, // 确保按钮有足够的高度
   },
+  copyAddressContainer: {
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  copyAddressHint: {
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 12,
+    lineHeight: 20,
+  },
+  copyAddressButton: {
+    borderRadius: 8,
+  },
 
   // 备份钱包轮播图样式
   backupWalletCard: {
@@ -694,7 +737,8 @@ const styles = StyleSheet.create({
 
   // NFT轮播图样式
   nftCard: {
-    flex: 1,
+    height: 104,
+    width: '100%',
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
@@ -731,16 +775,16 @@ const styles = StyleSheet.create({
   },
   nftGoButton: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 1,
     borderWidth: 1,
     borderColor: '#E0E0E0',
     alignSelf: 'flex-start',
   },
   nftGoButtonText: {
     color: '#000000',
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: '600',
   },
 });

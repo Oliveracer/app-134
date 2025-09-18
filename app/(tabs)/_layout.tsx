@@ -14,7 +14,9 @@ import {
   BrowserIconUnselected,
   BrowserIconSelected,
   DataIconUnselected,
-  DataIconSelected
+  DataIconSelected,
+  HealthIconUnselected,
+  HealthIconSelected
 } from '@/components/TabIcons';
 
 export default function TabLayout() {
@@ -69,11 +71,11 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="lifechat"
+        name="community"
         options={{
-          title: '社交',
+          title: '社区',
           tabBarIcon: ({ focused }) => (
-            focused ? <SocialIconSelected size={24} /> : <SocialIconUnselected size={24} />
+            focused ? <DataIconSelected size={24} /> : <DataIconUnselected size={24} />
           ),
         }}
       />
@@ -87,11 +89,20 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="lifechat"
+        options={{
+          title: '消息',
+          tabBarIcon: ({ focused }) => (
+            focused ? <SocialIconSelected size={24} /> : <SocialIconUnselected size={24} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="data"
         options={{
-          title: '数据',
+          title: '健康数据',
           tabBarIcon: ({ focused }) => (
-            focused ? <DataIconSelected size={24} /> : <DataIconUnselected size={24} />
+            focused ? <HealthIconSelected size={24} /> : <HealthIconUnselected size={24} />
           ),
         }}
       />

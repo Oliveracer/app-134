@@ -70,15 +70,15 @@ export class TransactionService {
 
   // 获取地址的交易历史
   static async getAddressTransactions(
-    address: string, 
-    page: number = 1, 
+    address: string,
+    page: number = 1,
     limit: number = 20
   ): Promise<TransactionListResponse> {
     // 创建一个简单的超时Promise
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => reject(new Error('Request timeout')), 8000); // 8秒超时
     });
-    
+
     try {
       // 使用Promise.race实现超时控制
       const response = await Promise.race([
@@ -86,11 +86,12 @@ export class TransactionService {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
+            'X-Wallet-Address': address,
           }
         }),
         timeoutPromise
       ]) as Response;
-      
+
       if (!response.ok) {
         // 如果是404或500，返回空数据而不是抛出错误
         if (response.status === 404 || response.status === 500) {
@@ -111,7 +112,7 @@ export class TransactionService {
         }
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
-      
+
       const data = await response.json();
       return data;
     } catch (error) {
@@ -142,11 +143,11 @@ export class TransactionService {
   static async getTransactionDetail(hash: string): Promise<TransactionDetailResponse> {
     try {
       const response = await fetch(`${this.baseUrl}/transactions/${hash}`);
-      
+
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
-      
+
       const data = await response.json();
       return data;
     } catch (error) {
@@ -200,11 +201,11 @@ export class TransactionService {
   static async getNetworkStats(): Promise<NetworkStatsResponse> {
     try {
       const response = await fetch(`${this.baseUrl}/stats/latest`);
-      
+
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
-      
+
       const data = await response.json();
       return data;
     } catch (error) {
@@ -222,7 +223,7 @@ export class TransactionService {
       const response = await fetch(
         `${this.baseUrl}/transactions?page=${page}&limit=${limit}`
       );
-      
+
       if (!response.ok) {
         // 如果是500错误，返回空数据而不是抛出错误
         if (response.status === 500) {
@@ -243,7 +244,7 @@ export class TransactionService {
         }
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
-      
+
       const data = await response.json();
       // 转换响应格式以匹配 TransactionListResponse
       return {

@@ -1,39 +1,52 @@
-import React, { useRef } from 'react';
-import { StyleSheet, View, TouchableOpacity } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { StyleSheet, View, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ThemedText } from '@/components/ThemedText';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useWallet } from '@/contexts/WalletContext';
 
 export default function LifeChatScreen() {
     const colorScheme = useColorScheme();
     const isDark = colorScheme === 'dark';
     const insets = useSafeAreaInsets();
 
-    // 获取钱包地址
-    const { currentAddress } = useWallet();
     const webViewRef = useRef<WebView>(null);
-
-    // 构建带钱包地址的URL
-    const getWebViewUrl = () => {
-        const baseUrl = 'https://lifechat.life';
-        if (currentAddress) {
-            return `${baseUrl}/webview-login?address=${encodeURIComponent(currentAddress)}`;
-        }
-        return baseUrl;
-    };
+    const [isLoading, setIsLoading] = useState(true);
+    const [hasError, setHasError] = useState(false);
 
     // 刷新WebView
     const handleRefresh = () => {
+        setIsLoading(true);
+        setHasError(false);
         webViewRef.current?.reload();
     };
 
     // 返回
     const handleGoBack = () => {
         router.back();
+    };
+
+    // WebView加载完成
+    const handleLoadEnd = () => {
+        setIsLoading(false);
+        setHasError(false);
+    };
+
+    // WebView加载错误
+    const handleError = (syntheticEvent: any) => {
+        const { nativeEvent } = syntheticEvent;
+        console.error('WebView error:', nativeEvent);
+        setIsLoading(false);
+        setHasError(true);
+        Alert.alert('加载失败', '无法加载LifeChat内容，请检查网络连接');
+    };
+
+    // WebView开始加载
+    const handleLoadStart = () => {
+        setIsLoading(true);
+        setHasError(false);
     };
 
     return (
@@ -68,18 +81,22 @@ export default function LifeChatScreen() {
             {/* WebView内容区域 */}
             <WebView
                 ref={webViewRef}
-                source={{ uri: getWebViewUrl() }}
+                source={{ uri: 'https://lifechat.life/' }}
                 style={styles.webView}
                 javaScriptEnabled={true}
                 domStorageEnabled={true}
-                scalesPageToFit={true}
-                allowsInlineMediaPlayback={true}
-                mediaPlaybackRequiresUserAction={false}
-                mixedContentMode="compatibility"
-                userAgent="LifeChainApp/1.0 (React Native WebView)"
-                thirdPartyCookiesEnabled={true}
-                sharedCookiesEnabled={true}
-                cacheMode="LOAD_DEFAULT"
+                onLoadStart={handleLoadStart}
+                onLoadEnd={handleLoadEnd}
+                onError={handleError}
+                startInLoadingState={true}
+                renderLoading={() => (
+                    <View style={styles.loadingContainer}>
+                        <ActivityIndicator size="large" color={isDark ? '#fff' : '#333'} />
+                        <ThemedText style={[styles.loadingText, { color: isDark ? '#fff' : '#333' }]}>
+                            正在加载LifeChat...
+                        </ThemedText>
+                    </View>
+                )}
             />
         </View>
     );
@@ -121,5 +138,20 @@ const styles = StyleSheet.create({
     },
     webView: {
         flex: 1,
+    },
+    loadingContainer: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: 'rgba(248, 250, 252, 0.9)',
+    },
+    loadingText: {
+        marginTop: 16,
+        fontSize: 16,
+        fontWeight: '500',
     },
 });

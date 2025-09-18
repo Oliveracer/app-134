@@ -1,5 +1,6 @@
 import React from 'react';
 import { SvgXml } from 'react-native-svg';
+import { Image } from 'expo-image';
 
 // 首页未选中状态图标
 export const HomeIconUnselected = ({ size = 24 }: { size?: number }) => {
@@ -72,8 +73,8 @@ export const BrowserIconSelected = ({ size = 24 }: { size?: number }) => {
 export const DataIconUnselected = ({ size = 24 }: { size?: number }) => {
     const svgXml = `
     <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
-      <path d="M5.50003 12.5002H10.0009L11.5 8.87518L14 12.5002H20" stroke="#0A130F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M3.47321 4.51462C4.41679 3.58452 5.69639 3.06202 7.03061 3.06202C8.36483 3.06202 9.64443 3.58452 10.588 4.51462L12.0623 5.96703L13.5366 4.51462C14.0007 4.04077 14.556 3.66281 15.1698 3.40279C15.7837 3.14277 16.444 3.00591 17.1121 3.00019C17.7802 2.99446 18.4428 3.11999 19.0611 3.36945C19.6795 3.61891 20.2413 3.9873 20.7138 4.45312C21.1862 4.91895 21.5598 5.47289 21.8128 6.08261C22.0658 6.69233 22.1931 7.34563 22.1873 8.00439C22.1815 8.66314 22.0427 9.31416 21.779 9.91946C21.5153 10.5248 21.132 11.0722 20.6514 11.5299L12.0623 20L3.47321 11.5299C2.52991 10.5995 2 9.33779 2 8.02224C2 6.70669 2.52991 5.445 3.47321 4.51462Z" stroke="#0A130F" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="11.9954" cy="11.9954" r="9.09536" stroke="#0A130F" stroke-width="1.8"/>
+      <path d="M13.6809 10.1551L10.2993 14.1003" stroke="#0A130F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   `;
     return <SvgXml xml={svgXml} width={size} height={size} />;
@@ -83,7 +84,50 @@ export const DataIconUnselected = ({ size = 24 }: { size?: number }) => {
 export const DataIconSelected = ({ size = 24 }: { size?: number }) => {
     const svgXml = `
     <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
-      <path d="M13.2588 13.0105C13.4268 13.2541 13.7041 13.4002 14 13.4002H20.1787L12.7646 20.7117C12.3753 21.0957 11.7497 21.0956 11.3604 20.7117L3.94629 13.4002H10.001C10.3651 13.4001 10.6938 13.1801 10.833 12.8435L11.6982 10.7488L13.2588 13.0105ZM17.1035 1.99979C17.9024 1.99294 18.6954 2.14359 19.4355 2.44217C20.1756 2.74076 20.8492 3.18211 21.416 3.741C21.9828 4.29994 22.4319 4.96556 22.7363 5.69901C23.0407 6.43262 23.1945 7.22 23.1875 8.01346C23.1804 8.80676 23.0125 9.59103 22.6953 10.3191C22.4956 10.7773 22.2383 11.2068 21.9316 11.5994H14.4727L12.2412 8.36404C12.054 8.09272 11.7331 7.94555 11.4053 7.98026C11.0774 8.01508 10.794 8.22637 10.668 8.53104L9.39941 11.5994H2.20703C1.42928 10.5745 1.00005 9.32119 1 8.02225C1.00006 6.43703 1.63924 4.91925 2.77148 3.80252C3.90355 2.68669 5.43557 2.06237 7.03027 2.06229C8.6251 2.06229 10.1579 2.68661 11.29 3.80252L12.0615 4.56326L12.8223 3.81424L13.0361 3.60721C13.5468 3.13524 14.1372 2.75459 14.7803 2.48221C15.5151 2.17103 16.3047 2.00663 17.1035 1.99979Z" fill="#0A130F"/>
+      <path d="M11.9951 2C17.5153 2 21.9911 6.47494 21.9912 11.9951C21.9912 17.5154 17.5154 21.9912 11.9951 21.9912C6.47494 21.9911 2 17.5153 2 11.9951C2.00013 6.47503 6.47503 2.00013 11.9951 2ZM14.2676 9.47168C13.8903 9.1483 13.3216 9.19227 12.998 9.56934L9.61621 13.5146C9.29279 13.892 9.3365 14.4607 9.71387 14.7842C10.0912 15.1073 10.66 15.0637 10.9834 14.6865L14.3643 10.7412C14.6874 10.364 14.6445 9.79515 14.2676 9.47168Z" fill="#0A130F"/>
+    </svg>
+  `;
+  return <SvgXml xml={svgXml} width={size} height={size} />;
+};
+
+// 健康数据未选中状态图标
+export const HealthIconUnselected = ({ size = 24 }: { size?: number }) => {
+  const svgXml = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
+      <path d="M5.50003 12.5002H10.0009L11.5 8.87518L14 12.5002H20" stroke="#0A130F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M3.47321 4.51462C4.41679 3.58452 5.69639 3.06202 7.03061 3.06202C8.36483 3.06202 9.64443 3.58452 10.588 4.51462L12.0623 5.96703L13.5366 4.51462C14.0007 4.04077 14.556 3.66281 15.1698 3.40279C15.7837 3.14277 16.444 3.00591 17.1121 3.00019C17.7802 2.99446 18.4428 3.11999 19.0611 3.36945C19.6795 3.61891 20.2413 3.9873 20.7138 4.45312C21.1862 4.91895 21.5598 5.47289 21.8128 6.08261C22.0658 6.69233 22.1931 7.34563 22.1873 8.00439C22.1815 8.66314 22.0427 9.31416 21.779 9.91946C21.5153 10.5248 21.132 11.0722 20.6514 11.5299L12.0623 20L3.47321 11.5299C2.52991 10.5995 2 9.33779 2 8.02224C2 6.70669 2.52991 5.445 3.47321 4.51462Z" stroke="#0A130F" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+  `;
+  return <SvgXml xml={svgXml} width={size} height={size} />;
+};
+
+// 健康数据选中状态图标
+export const HealthIconSelected = ({ size = 24 }: { size?: number }) => {
+  const svgXml = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
+      <path d="M5.50003 12.5002H10.0009L11.5 8.87518L14 12.5002H20" stroke="#0A130F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M3.47321 4.51462C4.41679 3.58452 5.69639 3.06202 7.03061 3.06202C8.36483 3.06202 9.64443 3.58452 10.588 4.51462L12.0623 5.96703L13.5366 4.51462C14.0007 4.04077 14.556 3.66281 15.1698 3.40279C15.7837 3.14277 16.444 3.00591 17.1121 3.00019C17.7802 2.99446 18.4428 3.11999 19.0611 3.36945C19.6795 3.61891 20.2413 3.9873 20.7138 4.45312C21.1862 4.91895 21.5598 5.47289 21.8128 6.08261C22.0658 6.69233 22.1931 7.34563 22.1873 8.00439C22.1815 8.66314 22.0427 9.31416 21.779 9.91946C21.5153 10.5248 21.132 11.0722 20.6514 11.5299L12.0623 20L3.47321 11.5299C2.52991 10.5995 2 9.33779 2 8.02224C2 6.70669 2.52991 5.445 3.47321 4.51462Z" stroke="#0A130F" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+  `;
+  return <SvgXml xml={svgXml} width={size} height={size} />;
+};
+
+// 扫码图标
+export const ScanIcon = ({ size = 24 }: { size?: number }) => {
+  return (
+    <Image
+      source={require('../assets/images/Home_icon_14.png')}
+      style={{ width: size, height: size }}
+      resizeMode="contain"
+    />
+  );
+};
+
+// 分享图标
+export const ShareIcon = ({ size = 16 }: { size?: number }) => {
+  const svgXml = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 16 16" fill="none">
+      <path d="M7.25 2H4.25C3.00736 2 2 3.00735 2 4.24999V11.75C2 12.9926 3.00736 14 4.25 14H11.75C12.9926 14 14 12.9926 14 11.75V8.74996M10.2496 2.00018L14 2M14 2V5.37507M14 2L7.62445 8.37478" stroke="#0A130F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   `;
     return <SvgXml xml={svgXml} width={size} height={size} />;

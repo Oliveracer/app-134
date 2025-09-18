@@ -1,0 +1,20 @@
+* {
+  box-sizing: border-box;
+}
+
+.rectangle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  box-shadow: 0px 0px 0px 0px #ffffff26;
+  background: #ffffff;
+  padding: 10px 27px 45px 28px;
+  width: 375px;
+  height: 79px;
+
+  .homeIcon21 {
+    width: 24px;
+    height: 24px;
+    overflow: hidden;
+  }
+}

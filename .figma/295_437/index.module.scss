@@ -1,0 +1,21 @@
+* {
+  box-sizing: border-box;
+}
+
+.usernameAndInfo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 14px;
+  width: 375px;
+  height: 35px;
+  overflow: hidden;
+
+  .line {
+    flex-shrink: 0;
+    border-radius: 100px;
+    background: #0a0f13;
+    width: 134px;
+    height: 5px;
+  }
+}

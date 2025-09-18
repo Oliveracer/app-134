@@ -39,6 +39,7 @@ import * as Sharing from 'expo-sharing';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { ActivityBanner } from '@/components/ActivityBanner';
 import { ACTIVITY_BANNERS } from '@/constants/banners';
+import { ShareIcon } from '@/components/TabIcons';
 // 使用全局钱包地址，不再硬编码
 const STORAGE_KEY = 'imported_tokens';
 
@@ -114,10 +115,19 @@ export default function HomeScreen() {
   const [chainDropdownVisible, setChainDropdownVisible] = useState(false);
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [transactionHistoryModalVisible, setTransactionHistoryModalVisible] = useState(false);
+  const [transactionTotal, setTransactionTotal] = useState(0);
 
   // 监听密码设置弹窗状态变化
   useEffect(() => {
   }, [paymentPasswordSetupModalVisible]);
+
+  // 监听交易历史总数变化
+  useEffect(() => {
+    if (transactionHistoryRef.current) {
+      const total = transactionHistoryRef.current.getTotalTransactions?.() || 0;
+      setTransactionTotal(total);
+    }
+  }, [transactionHistoryModalVisible]);
   // 连接动画状态
   const [connectingWallet, setConnectingWallet] = useState<'hardware' | 'internal' | null>(null);
   const hardwareAnimValue = useRef(new Animated.Value(0)).current;
@@ -2072,7 +2082,7 @@ export default function HomeScreen() {
                   style={styles.shareButtonWrapper}
                 >
                   <View style={styles.shareIconWrapper}>
-                    <Ionicons name="share-social-outline" size={16} color="#0A130F" weight="bold" />
+                    <ShareIcon size={16} />
                   </View>
                 </TouchableOpacity>
 
@@ -3663,7 +3673,7 @@ export default function HomeScreen() {
           <View style={[styles.transactionHistoryModalContainer, { backgroundColor: isDark ? '#2D3748' : '#fff' }]}>
             <View style={styles.transactionHistoryModalHeader}>
               <ThemedText style={[styles.transactionHistoryModalTitle, { color: isDark ? '#fff' : '#333' }]}>
-                交易历史
+                交易历史{transactionTotal > 0 ? ` (${transactionTotal})` : ''}
               </ThemedText>
               <TouchableOpacity
                 onPress={() => setTransactionHistoryModalVisible(false)}
@@ -4247,9 +4257,9 @@ const styles = StyleSheet.create({
     marginLeft: 0,
   },
   chainIconWrapper: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(224, 224, 224, 0.5)',
     backgroundColor: 'transparent',
@@ -4257,8 +4267,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chainIconImage: {
-    width: 16,
-    height: 16,
+    width: 28,
+    height: 28,
   },
   chainDropdownMenu: {
     position: 'absolute',
@@ -4608,6 +4618,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 40,
     paddingHorizontal: 20,
+    paddingLeft: 100,
     width: '100%',
     height: 200,
   },
@@ -5649,6 +5660,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 20,
+    minHeight: 400,
   },
   transactionHistoryEmptyState: {
     flex: 1,
