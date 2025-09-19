@@ -14,16 +14,16 @@ import { WalletGuard } from '@/components/WalletGuard';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
-  const [showVideoSplash, setShowVideoSplash] = useState(false); // 暂时禁用视频启动屏
+  const [showVideoSplash, setShowVideoSplash] = useState(true); // 暂时禁用视频启动屏
 
   // 如果正在显示视频启动屏，只渲染视频
   if (showVideoSplash) {
     return (
       <VideoSplashScreen
         onFinish={() => setShowVideoSplash(false)}
-        duration={5000} // 5秒
-        showSkip={true}
-        skipDelay={0} // 立即显示跳过按钮
+        duration={10000} // 10秒
+        showSkip={false}
+        // skipDelay={1000} //  1秒后显示跳过按钮
         videoSource={require('../assets/activities/open.mp4')} // 使用 open.mp4 视频
       />
     );
@@ -44,7 +44,14 @@ export default function RootLayout() {
                 <Stack.Screen name="import-wallet" options={{ headerShown: false }} />
                 <Stack.Screen name="switch-account" options={{ headerShown: false }} />
                 <Stack.Screen name="add-shipping-address" options={{ headerShown: false }} />
-                <Stack.Screen name="nft-detail" options={{ headerShown: false }} />
+                <Stack.Screen name="create-post" options={{ headerShown: false }} />
+                <Stack.Screen name="search" options={{ headerShown: false }} />
+                <Stack.Screen name="backup" options={{ headerShown: false }} />
+                <Stack.Screen name="backup-steps" options={{ headerShown: false }} />
+                <Stack.Screen name="backup-step1" options={{ headerShown: false }} />
+                <Stack.Screen name="backup-step2" options={{ headerShown: false }} />
+                <Stack.Screen name="backup-step3" options={{ headerShown: false }} />
+                <Stack.Screen name="backup-mnemonic" options={{ headerShown: false }} />
                 <Stack.Screen name="+not-found" />
               </Stack>
               <StatusBar style="auto" />

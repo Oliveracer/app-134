@@ -850,22 +850,18 @@ export default function NFTScreen() {
           <ThemedText style={[styles.collectionStat, { color: isDark ? '#9CA3AF' : '#6B7280' }]}>
             剩余: {item.available_supply}/{item.total_supply}
           </ThemedText>
-          <View
-            style={[
-              styles.statusBadge,
-              {
-                backgroundColor: item.sold_out ? '#EF4444' :
-                  !item.sale_info.is_active ? '#F59E0B' :
-                    !item.sale_info.has_supply ? '#6B7280' : '#10B981'
-              },
-            ]}
-          >
-            <ThemedText style={styles.statusText}>
-              {item.sold_out ? '已售罄' :
-                !item.sale_info.is_active ? '预购中' :
-                  !item.sale_info.has_supply ? '即将发售' : item.status_text}
-            </ThemedText>
-          </View>
+          <ThemedText style={[
+            styles.statusText,
+            {
+              color: item.sold_out ? '#EF4444' :
+                !item.sale_info.is_active ? '#F59E0B' :
+                  !item.sale_info.has_supply ? '#6B7280' : '#10B981'
+            }
+          ]}>
+            {item.sold_out ? '已售罄' :
+              !item.sale_info.is_active ? '预购中' :
+                !item.sale_info.has_supply ? '即将发售' : item.status_text}
+          </ThemedText>
         </View>
       </View>
     </TouchableOpacity>
@@ -1499,14 +1495,8 @@ const styles = StyleSheet.create({
   collectionStat: {
     fontSize: 12,
   },
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
   statusText: {
-    color: '#fff',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
   },
   nftCard: {

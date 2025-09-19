@@ -27,7 +27,7 @@ export const VideoSplashScreen: React.FC<VideoSplashScreenProps> = ({
   onFinish,
   videoSource, // 视频源现在是可选的
   duration = 5000, // 默认5秒
-  showSkip = true,
+  showSkip = false,
   skipDelay = 2000, // 2秒后显示跳过按钮
 }) => {
   const [isVideoReady, setIsVideoReady] = useState(false);
@@ -65,7 +65,7 @@ export const VideoSplashScreen: React.FC<VideoSplashScreenProps> = ({
         setVideoError(true);
         clearInterval(checkStatus);
         handleFinish();
-      }, 3000);
+      }, 6000);
 
       return () => {
         clearInterval(checkStatus);
@@ -216,6 +216,9 @@ const styles = StyleSheet.create({
     zIndex: 9999,
   },
   videoContainer: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  video: {
     ...StyleSheet.absoluteFillObject,
   },
   loadingContainer: {

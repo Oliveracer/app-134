@@ -104,9 +104,9 @@ export default function ImportWalletScreen() {
 
       showToast('success', '助记词钱包导入成功');
 
-      // 延迟跳转到首页
+      // 直接跳转到首页并显示备份提示弹窗
       setTimeout(() => {
-        router.replace('/(tabs)/');
+        router.replace('/(tabs)/?showBackupPrompt=true');
       }, 500);
 
     } catch (error) {
@@ -162,9 +162,9 @@ export default function ImportWalletScreen() {
 
       showToast('success', '私钥钱包导入成功');
 
-      // 延迟跳转到首页
+      // 直接跳转到首页并显示备份提示弹窗
       setTimeout(() => {
-        router.replace('/(tabs)/');
+        router.replace('/(tabs)/?showBackupPrompt=true');
       }, 500);
 
     } catch (error) {

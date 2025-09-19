@@ -38,9 +38,15 @@ export default function LifeChatScreen() {
     const handleError = (syntheticEvent: any) => {
         const { nativeEvent } = syntheticEvent;
         console.error('WebView error:', nativeEvent);
+        console.error('Error details:', {
+            code: nativeEvent.code,
+            description: nativeEvent.description,
+            domain: nativeEvent.domain,
+            url: nativeEvent.url
+        });
         setIsLoading(false);
         setHasError(true);
-        Alert.alert('加载失败', '无法加载LifeChat内容，请检查网络连接');
+        Alert.alert('加载失败', `无法加载LifeChat内容\n错误代码: ${nativeEvent.code}\n错误描述: ${nativeEvent.description}`);
     };
 
     // WebView开始加载
@@ -85,9 +91,20 @@ export default function LifeChatScreen() {
                 style={styles.webView}
                 javaScriptEnabled={true}
                 domStorageEnabled={true}
+                allowsInlineMediaPlayback={true}
+                mediaPlaybackRequiresUserAction={false}
+                mixedContentMode="compatibility"
+                userAgent="Mozilla/5.0 (Linux; Android 10; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36"
+                thirdPartyCookiesEnabled={true}
+                sharedCookiesEnabled={true}
+                cacheMode="LOAD_DEFAULT"
                 onLoadStart={handleLoadStart}
                 onLoadEnd={handleLoadEnd}
                 onError={handleError}
+                onHttpError={(syntheticEvent) => {
+                    const { nativeEvent } = syntheticEvent;
+                    console.error('HTTP Error:', nativeEvent);
+                }}
                 startInLoadingState={true}
                 renderLoading={() => (
                     <View style={styles.loadingContainer}>
