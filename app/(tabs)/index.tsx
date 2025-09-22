@@ -1,7 +1,12 @@
-import { StyleSheet, ScrollView, View, Alert, Modal, TextInput, TouchableOpacity, Animated, Platform, RefreshControl, Share, FlatList } from 'react-native';
+import { StyleSheet, ScrollView, View, Alert, Modal, TextInput, TouchableOpacity, Animated, Platform, RefreshControl, Share, FlatList, Linking } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ToastManager } from '../../utils/toast';
+import { getAppVersion } from '../../utils/versionUtils';
+import { versionManager, UpdateInfo } from '../../utils/versionManager';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import * as IntentLauncher from 'expo-intent-launcher';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Card } from 'react-native-elements';
 import { CustomButton, PrimaryButton, SecondaryButton, SuccessButton } from '@/components/CustomButton';
@@ -35,7 +40,6 @@ import { useAndroidFadeIn, useAndroidRefreshAnimation } from '@/utils/androidAni
 import { getCryptoPrices, formatCNYPrice, calculateTokenValueCNY, type CryptoPrice } from '@/utils/cryptoPrice';
 import { Invitation, shouldShowInvitation, shouldShowInvitationForAddress } from '@/components/Invitation';
 import { Asset } from 'expo-asset';
-import * as Sharing from 'expo-sharing';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { ActivityBanner } from '@/components/ActivityBanner';
 import { ACTIVITY_BANNERS } from '@/constants/banners';
@@ -51,9 +55,37 @@ export default function HomeScreen() {
   const { isPasswordSet, isPasswordVerified, resetPasswordVerification } = usePaymentPassword();
   const routerNav = useRouter();
   const searchParams = useGlobalSearchParams();
-  const [showInvitation, setShowInvitation] = useState(false);
   // 钱包是否可用（硬件钱包已连接 或 使用内部钱包）
   const isWalletAvailable = walletConnected || walletMode === 'internal';
+  const [showInvitation, setShowInvitation] = useState(false);
+  const [manualInvitationVisible, setManualInvitationVisible] = useState(false);
+  const [hasUpdateNotification, setHasUpdateNotification] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  // 版本检测和更新通知
+  useEffect(() => {
+    const checkVersionOnStart = async () => {
+      try {
+        // 检查是否有更新通知
+        const hasNotification = await versionManager.hasUpdateNotification();
+        setHasUpdateNotification(hasNotification);
+
+        // 检查是否需要检查更新（每次打开应用都检测）
+        const shouldCheck = await versionManager.shouldCheckForUpdate(0);
+        if (shouldCheck) {
+          const result = await versionManager.silentCheckForUpdate();
+          if (result.hasUpdate && result.updateInfo) {
+            setHasUpdateNotification(true);
+            setUpdateInfo(result.updateInfo);
+          }
+        }
+      } catch (error) {
+        console.error('版本检测失败:', error);
+      }
+    };
+
+    checkVersionOnStart();
+  }, []);
   const [selectedChain, setSelectedChain] = useState('life');
   const [tokens, setTokens] = useState<Record<string, TokenInfo[]>>({});
   const [tokenCnyValues, setTokenCnyValues] = useState<Record<string, string>>({});
@@ -84,8 +116,6 @@ export default function HomeScreen() {
 
   // 支付密码相关弹窗
   const [paymentPasswordSetupModalVisible, setPaymentPasswordSetupModalVisible] = useState(false);
-  // 手动邀请码弹框状态
-  const [manualInvitationVisible, setManualInvitationVisible] = useState(false);
 
   const [invitationLoading, setInvitationLoading] = useState(false);
   // 数字滚动动画相关
@@ -1757,6 +1787,113 @@ export default function HomeScreen() {
     }
   };
 
+
+  // 检查更新函数
+  const handleCheckUpdate = async () => {
+    try {
+      // 显示检查更新提示
+      ToastManager.show('正在检查更新...', 'info');
+
+      // 调用版本管理器检查更新
+      const result = await versionManager.checkForUpdate();
+
+      if (result.hasUpdate && result.updateInfo) {
+        // 有新版本，显示更新详情弹窗
+        setUpdateInfo(result.updateInfo);
+        setShowUpdateModal(true);
+        setHasUpdateNotification(true);
+      } else if (result.error) {
+        // 网络错误，显示错误提示
+        ToastManager.show(result.error, 'error');
+      } else {
+        // 已是最新版本
+        ToastManager.show('已是最新版本', 'success');
+        setHasUpdateNotification(false);
+        await versionManager.clearUpdateNotification();
+      }
+    } catch (error) {
+      console.error('检查更新失败:', error);
+
+      // 如果API调用失败，提供备用方案
+      Alert.alert(
+        '检查更新失败',
+        '无法连接到更新服务器，您可以手动检查更新',
+        [
+          { text: '取消', style: 'cancel' },
+          {
+            text: '手动检查',
+            onPress: () => {
+              if (Platform.OS === 'android') {
+                Linking.openURL('https://life-mainnet.com/download');
+              } else {
+                Linking.openURL('https://apps.apple.com/app/lifechain');
+              }
+            }
+          }
+        ]
+      );
+    }
+  };
+
+  // 处理更新逻辑 - 直接下载并安装APK
+  const handleUpdate = async (updateInfo: UpdateInfo) => {
+    try {
+      if (Platform.OS === 'android' && updateInfo.downloadUrl) {
+        await downloadAndInstallAPK(updateInfo.downloadUrl);
+      } else if (updateInfo.appStoreUrl) {
+        ToastManager.show('正在跳转到应用商店...', 'info');
+        await Linking.openURL(updateInfo.appStoreUrl);
+      } else {
+        ToastManager.show('暂无下载链接', 'error');
+      }
+    } catch (error) {
+      console.error('更新失败:', error);
+      ToastManager.show('更新失败，请稍后重试', 'error');
+    }
+  };
+
+  // 下载并安装APK
+  const downloadAndInstallAPK = async (downloadUrl: string) => {
+    try {
+      ToastManager.show('开始下载更新包...', 'info');
+
+      // 生成文件名和路径
+      const fileName = `life-update-${Date.now()}.apk`;
+      // 使用字符串拼接而不是属性访问来避免TypeScript错误
+      const cacheDir = (FileSystem as any).cacheDirectory;
+      const fileUri = cacheDir + fileName;
+
+      // 下载APK文件
+      const downloadResult = await FileSystem.downloadAsync(downloadUrl, fileUri);
+
+      if (downloadResult.status === 200) {
+        ToastManager.show('下载完成，准备安装...', 'success');
+
+        // 使用分享功能打开安装器
+        await Sharing.shareAsync(fileUri, {
+          mimeType: 'application/vnd.android.package-archive',
+          dialogTitle: '安装应用更新'
+        });
+
+        ToastManager.show('请按照提示完成安装', 'info');
+      } else {
+        throw new Error(`下载失败，状态码: ${downloadResult.status}`);
+      }
+    } catch (error) {
+      console.error('下载安装APK失败:', error);
+      ToastManager.show('下载失败，请检查网络连接', 'error');
+
+      // 如果直接安装失败，回退到浏览器下载
+      try {
+        ToastManager.show('尝试使用浏览器下载...', 'info');
+        await Linking.openURL(downloadUrl);
+      } catch (browserError) {
+        console.error('浏览器下载也失败:', browserError);
+        ToastManager.show('无法下载更新，请手动下载', 'error');
+      }
+    }
+  };
+
   const formatAddress = (address: string) => {
     return `${address.slice(0, 6)}...${address.slice(-4)}`;
   };
@@ -2240,6 +2377,7 @@ export default function HomeScreen() {
                 <ThemedText style={styles.functionButtonText}>交易历史</ThemedText>
               </TouchableOpacity>
 
+
               {/* 更多按钮 */}
               <TouchableOpacity
                 style={styles.functionButton}
@@ -2281,6 +2419,10 @@ export default function HomeScreen() {
                       strokeWidth="1.6"
                     />
                   </Svg>
+                  {/* 更新通知红点 */}
+                  {hasUpdateNotification && (
+                    <View style={styles.updateNotificationDot} />
+                  )}
                 </View>
                 <ThemedText style={styles.functionButtonText}>更多</ThemedText>
               </TouchableOpacity>
@@ -3505,6 +3647,27 @@ export default function HomeScreen() {
                 <Ionicons name="chevron-forward" size={16} color={isDark ? '#CBD5E0' : '#718096'} />
               </TouchableOpacity>
 
+              {/* 检查更新 */}
+              <TouchableOpacity
+                onPress={() => {
+                  setMoreMenuVisible(false);
+                  handleCheckUpdate();
+                }}
+                style={styles.moreMenuItem}
+              >
+                <View style={styles.moreMenuItemIconContainer}>
+                  <Ionicons name="refresh-outline" size={20} color="#3B82F6" />
+                  {/* 更新通知红点 */}
+                  {hasUpdateNotification && (
+                    <View style={styles.updateNotificationDotSmall} />
+                  )}
+                </View>
+                <ThemedText style={[styles.moreMenuItemText, { color: isDark ? '#fff' : '#333' }]}>
+                  检查更新
+                </ThemedText>
+                <Ionicons name="chevron-forward" size={16} color={isDark ? '#CBD5E0' : '#718096'} />
+              </TouchableOpacity>
+
             </View>
           </View>
         </TouchableOpacity>
@@ -3522,6 +3685,81 @@ export default function HomeScreen() {
         onClose={() => setManualInvitationVisible(false)}
         forceShow={true}
       />
+
+      {/* 更新详情弹窗 */}
+      <Modal
+        visible={showUpdateModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowUpdateModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.updateModalContainer, { backgroundColor: isDark ? '#1a1a1a' : '#fff' }]}>
+            <View style={styles.updateModalHeader}>
+              <ThemedText style={[styles.updateModalTitle, { color: isDark ? '#fff' : '#333' }]}>
+                发现新版本
+              </ThemedText>
+              <TouchableOpacity
+                onPress={() => setShowUpdateModal(false)}
+                style={styles.updateModalCloseButton}
+              >
+                <Ionicons name="close" size={24} color={isDark ? '#fff' : '#333'} />
+              </TouchableOpacity>
+            </View>
+
+            {updateInfo && (
+              <>
+                <View style={styles.updateModalContent}>
+                  <View style={styles.updateVersionInfo}>
+                    <ThemedText style={[styles.updateVersionText, { color: isDark ? '#fff' : '#333' }]}>
+                      新版本 {updateInfo.newVersion}
+                    </ThemedText>
+                    <ThemedText style={[styles.updateSizeText, { color: isDark ? '#999' : '#666' }]}>
+                      {updateInfo.fileSize ? `文件大小: ${(updateInfo.fileSize / 1024 / 1024).toFixed(1)}MB` : ''}
+                    </ThemedText>
+                  </View>
+
+                  <View style={styles.updateReleaseNotes}>
+                    <ThemedText style={[styles.updateReleaseNotesTitle, { color: isDark ? '#fff' : '#333' }]}>
+                      更新内容：
+                    </ThemedText>
+                    <ThemedText style={[styles.updateReleaseNotesText, { color: isDark ? '#ccc' : '#666' }]}>
+                      {updateInfo.releaseNotes || '修复了一些问题，提升了用户体验'}
+                    </ThemedText>
+                  </View>
+                </View>
+
+                <View style={styles.updateModalActions}>
+                  {!updateInfo.forceUpdate && (
+                    <TouchableOpacity
+                      onPress={() => {
+                        setShowUpdateModal(false);
+                        setHasUpdateNotification(false);
+                        versionManager.clearUpdateNotification();
+                      }}
+                      style={[styles.updateButton, styles.updateButtonSecondary]}
+                    >
+                      <ThemedText style={styles.updateButtonSecondaryText}>稍后</ThemedText>
+                    </TouchableOpacity>
+                  )}
+
+                  <TouchableOpacity
+                    onPress={async () => {
+                      setShowUpdateModal(false);
+                      setHasUpdateNotification(false);
+                      await versionManager.clearUpdateNotification();
+                      await handleUpdate(updateInfo);
+                    }}
+                    style={[styles.updateButton, styles.updateButtonPrimary]}
+                  >
+                    <ThemedText style={styles.updateButtonPrimaryText}>立即更新</ThemedText>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
 
       {/* 分享设置弹窗 */}
       <Modal
@@ -4794,6 +5032,119 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
+    position: 'relative',
+  },
+
+  // 更新通知红点样式
+  updateNotificationDot: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FF3B30',
+  },
+  updateNotificationDotSmall: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#FF3B30',
+  },
+  moreMenuItemIconContainer: {
+    position: 'relative',
+  },
+
+  // 更新弹窗样式
+  updateModalContainer: {
+    width: '90%',
+    maxWidth: 400,
+    borderRadius: 16,
+    padding: 0,
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+  },
+  updateModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E5E5',
+  },
+  updateModalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  updateModalCloseButton: {
+    width: 32,
+    height: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  updateModalContent: {
+    padding: 20,
+  },
+  updateVersionInfo: {
+    marginBottom: 16,
+  },
+  updateVersionText: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  updateSizeText: {
+    fontSize: 14,
+  },
+  updateReleaseNotes: {
+    marginBottom: 8,
+  },
+  updateReleaseNotesTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  updateReleaseNotesText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  updateModalActions: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    gap: 12,
+  },
+  updateButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  updateButtonPrimary: {
+    backgroundColor: '#007AFF',
+  },
+  updateButtonSecondary: {
+    backgroundColor: '#F2F2F7',
+    borderWidth: 1,
+    borderColor: '#C7C7CC',
+  },
+  updateButtonPrimaryText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  updateButtonSecondaryText: {
+    color: '#007AFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
   functionButtonText: {
     fontSize: 12,
