@@ -1893,13 +1893,23 @@ export default function HomeScreen() {
           setShowDownloadProgress(false);
 
           try {
-            // 使用分享功能打开安装器
-            await Sharing.shareAsync(fileUri, {
-              mimeType: 'application/vnd.android.package-archive',
-              dialogTitle: '安装应用更新'
-            });
+            // Android: 使用 Intent 直接调起系统安装器
+            if (Platform.OS === 'android') {
+              const contentUri = await (FileSystem as any).getContentUriAsync(fileUri);
+              await (IntentLauncher as any).startActivityAsync((IntentLauncher as any).ActivityAction.VIEW, {
+                data: contentUri,
+                type: 'application/vnd.android.package-archive',
+                flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
+              });
+            } else {
+              // iOS 或其它平台兜底（理论上不会走到）
+              await Sharing.shareAsync(fileUri, {
+                mimeType: 'application/vnd.android.package-archive',
+                dialogTitle: '安装应用更新'
+              });
+            }
 
-            ToastManager.show('请按照提示完成安装', 'info');
+            ToastManager.show('已调用系统安装器', 'info');
           } catch (installError) {
             console.error('安装失败:', installError);
             ToastManager.show('安装失败，请手动安装', 'error');

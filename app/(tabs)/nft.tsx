@@ -145,6 +145,9 @@ export default function NFTScreen() {
   const [creatingReferral, setCreatingReferral] = useState(false);
   const [referralStats, setReferralStats] = useState<any>(null);
 
+  // 仅首次依据路由参数自动打开购买弹窗的保护
+  const hasOpenedFromParamsRef = useRef(false);
+
   // 交易记录状态
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -206,6 +209,7 @@ export default function NFTScreen() {
 
   // 处理从NFT详情页面返回的购买请求
   useEffect(() => {
+    if (hasOpenedFromParamsRef.current) return;
     if (localParams.action === 'purchase' && localParams.nftId) {
       // 找到对应的NFT集合
       const targetCollection = collections.find(col => col.id === localParams.nftId);
@@ -215,8 +219,9 @@ export default function NFTScreen() {
         if (localParams.referralCode) {
           setReferralCode(localParams.referralCode as string);
         }
-        // 打开购买弹窗
+        // 打开购买弹窗（仅首次）
         setPurchaseModalVisible(true);
+        hasOpenedFromParamsRef.current = true;
         // 重置密码验证状态
         resetPasswordVerification();
       }
@@ -1225,6 +1230,12 @@ export default function NFTScreen() {
         animationType="slide"
         onRequestClose={() => {
           setPurchaseModalVisible(false);
+          setSelectedCollection(null);
+          hasOpenedFromParamsRef.current = false;
+          // 清理URL参数，避免再次自动触发
+          try {
+            router.setParams({ action: undefined, nftId: undefined, referralCode: undefined } as any);
+          } catch { }
           resetPasswordVerification();
         }}
       >
@@ -1245,6 +1256,11 @@ export default function NFTScreen() {
                 </ThemedText>
                 <TouchableOpacity onPress={() => {
                   setPurchaseModalVisible(false);
+                  setSelectedCollection(null);
+                  hasOpenedFromParamsRef.current = false;
+                  try {
+                    router.setParams({ action: undefined, nftId: undefined, referralCode: undefined } as any);
+                  } catch { }
                   resetPasswordVerification();
                 }}>
                   <Ionicons name="close" size={24} color={isDark ? '#fff' : '#1A202C'} />
