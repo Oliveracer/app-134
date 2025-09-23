@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { getAppVersion } from './versionUtils';
+import NetInfo from '@react-native-community/netinfo';
 
 const VERSION_CHECK_KEY = 'last_version_check';
 const UPDATE_NOTIFICATION_KEY = 'has_update_notification';
@@ -57,6 +58,18 @@ export class VersionManager {
      */
     async checkForUpdate(): Promise<VersionCheckResult> {
         try {
+            // 检查网络连接状态
+            const netInfo = await NetInfo.fetch();
+            console.log('网络状态:', {
+                isConnected: netInfo.isConnected,
+                type: netInfo.type,
+                isInternetReachable: netInfo.isInternetReachable
+            });
+
+            if (!netInfo.isConnected) {
+                throw new Error('设备未连接到网络');
+            }
+
             const versionInfo = getAppVersion();
             const currentVersion = versionInfo.version;
             const appId = versionInfo.appId;
@@ -64,6 +77,7 @@ export class VersionManager {
 
             console.log('检查版本更新:', { currentVersion, appId, platform });
             console.log('API地址:', this.apiBaseUrl);
+            console.log('完整请求URL:', `${this.apiBaseUrl}/api/version/check`);
 
             const response = await fetch(`${this.apiBaseUrl}/api/version/check`, {
                 method: 'POST',
