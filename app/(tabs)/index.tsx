@@ -62,6 +62,8 @@ export default function HomeScreen() {
   const [hasUpdateNotification, setHasUpdateNotification] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [showDownloadProgress, setShowDownloadProgress] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(0);
   // 版本检测和更新通知
   useEffect(() => {
     const checkVersionOnStart = async () => {
@@ -1852,35 +1854,70 @@ export default function HomeScreen() {
     }
   };
 
-  // 下载并安装APK
+  // 下载并安装APK（带进度条）
   const downloadAndInstallAPK = async (downloadUrl: string) => {
     try {
-      ToastManager.show('开始下载更新包...', 'info');
+      // 显示下载进度弹窗
+      setShowDownloadProgress(true);
+      setDownloadProgress(0);
 
       // 生成文件名和路径
       const fileName = `life-update-${Date.now()}.apk`;
-      // 使用字符串拼接而不是属性访问来避免TypeScript错误
       const cacheDir = (FileSystem as any).cacheDirectory;
       const fileUri = cacheDir + fileName;
 
-      // 下载APK文件
-      const downloadResult = await FileSystem.downloadAsync(downloadUrl, fileUri);
+      console.log('开始下载APK:', downloadUrl);
+      console.log('保存路径:', fileUri);
+
+      // 使用带进度回调的下载
+      const downloadResult = await FileSystem.downloadAsync(
+        downloadUrl,
+        fileUri,
+        {
+          progressCallback: (progress: any) => {
+            const progressPercent = Math.round((progress.totalBytesWritten / progress.totalBytesExpectedToWrite) * 100);
+            setDownloadProgress(progressPercent);
+            console.log(`下载进度: ${progressPercent}%`);
+          }
+        } as any
+      );
+
+      console.log('下载结果:', downloadResult);
 
       if (downloadResult.status === 200) {
+        setDownloadProgress(100);
         ToastManager.show('下载完成，准备安装...', 'success');
 
-        // 使用分享功能打开安装器
-        await Sharing.shareAsync(fileUri, {
-          mimeType: 'application/vnd.android.package-archive',
-          dialogTitle: '安装应用更新'
-        });
+        // 等待一下让用户看到100%进度
+        setTimeout(async () => {
+          setShowDownloadProgress(false);
 
-        ToastManager.show('请按照提示完成安装', 'info');
+          try {
+            // 使用分享功能打开安装器
+            await Sharing.shareAsync(fileUri, {
+              mimeType: 'application/vnd.android.package-archive',
+              dialogTitle: '安装应用更新'
+            });
+
+            ToastManager.show('请按照提示完成安装', 'info');
+          } catch (installError) {
+            console.error('安装失败:', installError);
+            ToastManager.show('安装失败，请手动安装', 'error');
+
+            // 回退到浏览器下载
+            try {
+              await Linking.openURL(downloadUrl);
+            } catch (browserError) {
+              console.error('浏览器下载也失败:', browserError);
+            }
+          }
+        }, 1000);
       } else {
         throw new Error(`下载失败，状态码: ${downloadResult.status}`);
       }
     } catch (error) {
       console.error('下载安装APK失败:', error);
+      setShowDownloadProgress(false);
       ToastManager.show('下载失败，请检查网络连接', 'error');
 
       // 如果直接安装失败，回退到浏览器下载
@@ -3761,6 +3798,42 @@ export default function HomeScreen() {
         </View>
       </Modal>
 
+      {/* 下载进度弹窗 */}
+      <Modal
+        visible={showDownloadProgress}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => { }} // 下载过程中不允许关闭
+      >
+        <View style={styles.downloadProgressOverlay}>
+          <View style={styles.downloadProgressContainer}>
+            <View style={styles.downloadProgressHeader}>
+              <ThemedText style={styles.downloadProgressTitle}>正在下载更新</ThemedText>
+            </View>
+
+            <View style={styles.downloadProgressContent}>
+              <View style={styles.downloadProgressBarContainer}>
+                <View style={styles.downloadProgressBar}>
+                  <View
+                    style={[
+                      styles.downloadProgressBarFill,
+                      { width: `${downloadProgress}%` }
+                    ]}
+                  />
+                </View>
+                <ThemedText style={styles.downloadProgressText}>
+                  {downloadProgress}%
+                </ThemedText>
+              </View>
+
+              <ThemedText style={styles.downloadProgressSubtitle}>
+                请稍候，正在下载更新包...
+              </ThemedText>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* 分享设置弹窗 */}
       <Modal
         visible={shareSettingsVisible}
@@ -5145,6 +5218,69 @@ const styles = StyleSheet.create({
     color: '#007AFF',
     fontSize: 16,
     fontWeight: '600',
+  },
+
+  // 下载进度弹窗样式
+  downloadProgressOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  downloadProgressContainer: {
+    width: '80%',
+    maxWidth: 320,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 0,
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+  },
+  downloadProgressHeader: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E5E5',
+  },
+  downloadProgressTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    textAlign: 'center',
+    color: '#1C1C1E',
+  },
+  downloadProgressContent: {
+    padding: 20,
+  },
+  downloadProgressBarContainer: {
+    marginBottom: 16,
+  },
+  downloadProgressBar: {
+    height: 8,
+    backgroundColor: '#E5E5E5',
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  downloadProgressBarFill: {
+    height: '100%',
+    backgroundColor: '#007AFF',
+    borderRadius: 4,
+  },
+  downloadProgressText: {
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    color: '#007AFF',
+  },
+  downloadProgressSubtitle: {
+    fontSize: 14,
+    color: '#8E8E93',
+    textAlign: 'center',
+    lineHeight: 20,
   },
   functionButtonText: {
     fontSize: 12,

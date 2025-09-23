@@ -310,6 +310,59 @@ const routes = {
                 error: error.message || '发布版本失败'
             });
         }
+    },
+
+    // 更新APK下载链接
+    updateAPKUrl: async (req, res) => {
+        try {
+            const { appId, platform, downloadUrl, apiKey } = req.body;
+
+            // 验证API密钥
+            if (apiKey !== process.env.API_SECRET_KEY) {
+                return res.status(401).json({
+                    success: false,
+                    error: '无效的API密钥'
+                });
+            }
+
+            // 参数验证
+            utils.validateRequired({ appId, platform, downloadUrl }, ['appId', 'platform', 'downloadUrl']);
+            utils.validatePlatform(platform);
+
+            // 更新下载链接
+            const [result] = await pool.execute(
+                `UPDATE app_versions 
+                 SET download_url = ?, updated_at = NOW() 
+                 WHERE app_id = ? AND platform = ? AND is_active = TRUE`,
+                [downloadUrl, appId, platform]
+            );
+
+            if (result.affectedRows === 0) {
+                return res.status(404).json({
+                    success: false,
+                    error: '未找到活跃的版本记录'
+                });
+            }
+
+            console.log('APK下载链接更新成功:', { appId, platform, downloadUrl });
+
+            res.json({
+                success: true,
+                message: 'APK下载链接更新成功',
+                data: {
+                    appId,
+                    platform,
+                    downloadUrl
+                }
+            });
+
+        } catch (error) {
+            console.error('更新APK链接失败:', error);
+            res.status(400).json({
+                success: false,
+                error: error.message || '更新APK链接失败'
+            });
+        }
     }
 };
 
@@ -318,6 +371,7 @@ app.get('/api/health', routes.health);
 app.post('/api/version/check', routes.checkVersion);
 app.get('/api/version/latest', routes.getLatestVersion);
 app.post('/api/version/publish', routes.publishVersion);
+app.post('/api/version/update-url', routes.updateAPKUrl);
 
 // 错误处理中间件
 app.use((err, req, res, next) => {

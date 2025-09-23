@@ -146,6 +146,34 @@ class APKManager {
             throw error;
         }
     }
+
+    /**
+     * 更新APK下载链接
+     */
+    async updateAPKUrl(appId, platform, newDownloadUrl) {
+        try {
+            // 首先获取当前版本信息
+            const currentVersion = await this.getLatestVersion(platform, appId);
+
+            if (!currentVersion || !currentVersion.data) {
+                throw new Error('未找到当前版本信息');
+            }
+
+            // 更新下载链接
+            const response = await axios.post(`${this.apiBaseUrl}/api/version/update-url`, {
+                appId,
+                platform,
+                downloadUrl: newDownloadUrl,
+                apiKey: process.env.API_SECRET_KEY
+            });
+
+            console.log('APK链接更新结果:', response.data);
+            return response.data;
+        } catch (error) {
+            console.error('更新APK链接失败:', error.response?.data || error.message);
+            throw error;
+        }
+    }
 }
 
 /**
