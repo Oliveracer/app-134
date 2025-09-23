@@ -33,8 +33,16 @@ export class VersionManager {
     private static instance: VersionManager;
     private apiBaseUrl: string;
 
-    constructor(apiBaseUrl: string = 'http://life-version.com:3002') {
-        this.apiBaseUrl = apiBaseUrl;
+    constructor(apiBaseUrl?: string) {
+        // 根据环境自动选择API地址
+        if (apiBaseUrl) {
+            this.apiBaseUrl = apiBaseUrl;
+        } else {
+            // 开发环境使用本地地址，生产环境使用云服务器
+            this.apiBaseUrl = __DEV__
+                ? 'http://192.168.2.14:3002'  // 本地开发
+                : 'http://life-version.com:3002';  // 生产环境
+        }
     }
 
     static getInstance(apiBaseUrl?: string): VersionManager {
@@ -55,6 +63,7 @@ export class VersionManager {
             const platform = Platform.OS;
 
             console.log('检查版本更新:', { currentVersion, appId, platform });
+            console.log('API地址:', this.apiBaseUrl);
 
             const response = await fetch(`${this.apiBaseUrl}/api/version/check`, {
                 method: 'POST',
@@ -67,6 +76,10 @@ export class VersionManager {
                     appId,
                 }),
             });
+
+            if (!response.ok) {
+                throw new Error(`HTTP错误: ${response.status} ${response.statusText}`);
+            }
 
             const updateInfo: UpdateInfo = await response.json();
             const lastCheckTime = Date.now();
