@@ -52,6 +52,11 @@ export default function RootLayout() {
                 <Stack.Screen name="backup-step2" options={{ headerShown: false }} />
                 <Stack.Screen name="backup-step3" options={{ headerShown: false }} />
                 <Stack.Screen name="backup-mnemonic" options={{ headerShown: false }} />
+                <Stack.Screen name="new-page" options={{ headerShown: false }} />
+                <Stack.Screen name="orders" options={{ headerShown: false }} />
+                <Stack.Screen name="ads" options={{ headerShown: false }} />
+                <Stack.Screen name="chat" options={{ headerShown: false }} />
+                <Stack.Screen name="profile" options={{ headerShown: false }} />
                 <Stack.Screen name="+not-found" />
               </Stack>
               <StatusBar style="auto" />

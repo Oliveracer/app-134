@@ -1895,12 +1895,30 @@ export default function HomeScreen() {
           try {
             // Android: 使用 Intent 直接调起系统安装器
             if (Platform.OS === 'android') {
-              const contentUri = await (FileSystem as any).getContentUriAsync(fileUri);
-              await (IntentLauncher as any).startActivityAsync((IntentLauncher as any).ActivityAction.VIEW, {
-                data: contentUri,
-                type: 'application/vnd.android.package-archive',
-                flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
-              });
+              // 方法1: 尝试使用 getContentUriAsync
+              try {
+                const contentUri = await (FileSystem as any).getContentUriAsync(fileUri);
+                console.log('Content URI:', contentUri);
+
+                await (IntentLauncher as any).startActivityAsync((IntentLauncher as any).ActivityAction.VIEW, {
+                  data: contentUri,
+                  type: 'application/vnd.android.package-archive',
+                  flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
+                });
+
+                ToastManager.show('已调用系统安装器', 'info');
+              } catch (contentUriError) {
+                console.log('Content URI方法失败，尝试直接文件路径:', contentUriError);
+
+                // 方法2: 使用直接文件路径
+                await (IntentLauncher as any).startActivityAsync((IntentLauncher as any).ActivityAction.VIEW, {
+                  data: `file://${fileUri}`,
+                  type: 'application/vnd.android.package-archive',
+                  flags: 1,
+                });
+
+                ToastManager.show('已调用系统安装器', 'info');
+              }
             } else {
               // iOS 或其它平台兜底（理论上不会走到）
               await Sharing.shareAsync(fileUri, {
@@ -1908,18 +1926,18 @@ export default function HomeScreen() {
                 dialogTitle: '安装应用更新'
               });
             }
-
-            ToastManager.show('已调用系统安装器', 'info');
           } catch (installError) {
             console.error('安装失败:', installError);
-            ToastManager.show('安装失败，请手动安装', 'error');
+            ToastManager.show('安装失败，请手动安装APK文件', 'error');
 
-            // 回退到浏览器下载
-            try {
-              await Linking.openURL(downloadUrl);
-            } catch (browserError) {
-              console.error('浏览器下载也失败:', browserError);
-            }
+            // 不再回退到浏览器，而是提示用户手动安装
+            Alert.alert(
+              '安装失败',
+              '自动安装失败，请手动安装下载的APK文件。\n\n文件位置：' + fileUri,
+              [
+                { text: '确定', style: 'default' }
+              ]
+            );
           }
         }, 1000);
       } else {
@@ -1930,14 +1948,14 @@ export default function HomeScreen() {
       setShowDownloadProgress(false);
       ToastManager.show('下载失败，请检查网络连接', 'error');
 
-      // 如果直接安装失败，回退到浏览器下载
-      try {
-        ToastManager.show('尝试使用浏览器下载...', 'info');
-        await Linking.openURL(downloadUrl);
-      } catch (browserError) {
-        console.error('浏览器下载也失败:', browserError);
-        ToastManager.show('无法下载更新，请手动下载', 'error');
-      }
+      // 不再回退到浏览器，而是提示用户手动下载
+      Alert.alert(
+        '下载失败',
+        'APK下载失败，请检查网络连接后重试，或手动下载APK文件。\n\n下载链接：' + downloadUrl,
+        [
+          { text: '确定', style: 'default' }
+        ]
+      );
     }
   };
 
@@ -2320,7 +2338,10 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               </View>
 
-              <TouchableOpacity style={styles.rechargeButton}>
+              <TouchableOpacity
+                style={styles.rechargeButton}
+                onPress={() => routerNav.push('/new-page')}
+              >
                 <ThemedText style={styles.rechargeButtonText}>
                   去充值
                 </ThemedText>
