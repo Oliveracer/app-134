@@ -1308,7 +1308,7 @@ export default function NFTScreen() {
 
                   <View style={styles.referralInputContainer}>
                     <ThemedText style={[styles.inputLabel, getTextStyle(isDark, 14)]}>
-                      推荐码 (选填):
+                      推荐码 (必填):
                     </ThemedText>
                     <TextInput
                       style={[

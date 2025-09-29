@@ -10,10 +10,10 @@ import express, {
 import cors from 'cors'
 import path from 'path'
 import dotenv from 'dotenv'
-import authRoutes from './routes/auth.ts'
-import squareRoutes from './routes/square.ts'
-import postsRoutes from './routes/posts.ts'
-import searchRoutes from './routes/search.ts'
+import authRoutes from './routes/auth'
+import squareRoutes from './routes/square'
+import postsRoutes from './routes/posts'
+import searchRoutes from './routes/search'
 
 // for commonjs mode
 const __dirname = path.resolve()

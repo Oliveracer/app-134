@@ -56,8 +56,7 @@ export default function RootLayout() {
                 <Stack.Screen name="orders" options={{ headerShown: false }} />
                 <Stack.Screen name="ads" options={{ headerShown: false }} />
                 <Stack.Screen name="chat" options={{ headerShown: false }} />
-                <Stack.Screen name="profile" options={{ headerShown: false }} />
-                <Stack.Screen name="+not-found" />
+                <Stack.Screen name="nft-detail" options={{ headerShown: false }} />
               </Stack>
               <StatusBar style="auto" />
             </ThemeProvider>

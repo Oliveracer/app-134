@@ -8,7 +8,6 @@ import {
     SafeAreaView,
     StatusBar,
     Platform,
-    TextInput,
     Alert,
     Image,
 } from 'react-native';
@@ -38,8 +37,6 @@ export default function NFTDetailPage({ nftData }: NFTDetailPageProps) {
     const colorScheme = useColorScheme();
     const isDark = colorScheme === 'dark';
 
-    const [referralCode, setReferralCode] = useState('');
-    const [showReferralModal, setShowReferralModal] = useState(false);
 
     // 从路由参数获取NFT数据
     const nftFromParams = params.nftId ? {
@@ -68,14 +65,7 @@ export default function NFTDetailPage({ nftData }: NFTDetailPageProps) {
     const nft = nftData || nftFromParams || defaultNFTData;
 
     const handleBuyNow = () => {
-        setShowReferralModal(true);
-    };
-
-    const handleContinuePurchase = () => {
-        // 关闭推荐码弹窗
-        setShowReferralModal(false);
-
-        // 跳转回NFT页面并触发购买流程
+        // 直接跳转到NFT页面并触发购买流程
         router.push({
             pathname: '/(tabs)/nft',
             params: {
@@ -86,7 +76,6 @@ export default function NFTDetailPage({ nftData }: NFTDetailPageProps) {
                 nftImageUrl: nft.image_url,
                 isActive: nft.sale_info.is_active.toString(),
                 hasSupply: nft.sale_info.has_supply.toString(),
-                referralCode: referralCode,
             }
         });
     };
@@ -198,53 +187,6 @@ export default function NFTDetailPage({ nftData }: NFTDetailPageProps) {
                 </TouchableOpacity>
             </View>
 
-            {/* Referral Code Modal */}
-            {showReferralModal && (
-                <View style={styles.modalOverlay}>
-                    <View style={[styles.referralModal, { backgroundColor: isDark ? '#2D3748' : '#fff' }]}>
-                        <View style={styles.referralModalHeader}>
-                            <ThemedText style={[styles.referralModalTitle, { color: isDark ? '#fff' : '#333' }]}>
-                                填写推荐码
-                            </ThemedText>
-                            <TouchableOpacity onPress={() => setShowReferralModal(false)}>
-                                <Ionicons name="close" size={24} color={isDark ? '#fff' : '#333'} />
-                            </TouchableOpacity>
-                        </View>
-
-                        <View style={styles.referralInputContainer}>
-                            <ThemedText style={[styles.referralLabel, { color: isDark ? '#fff' : '#333' }]}>
-                                推荐码 (选填):
-                            </ThemedText>
-                            <TextInput
-                                style={[styles.referralInput, {
-                                    backgroundColor: isDark ? '#4A5568' : '#F7FAFC',
-                                    color: isDark ? '#fff' : '#333',
-                                    borderColor: isDark ? '#718096' : '#E2E8F0'
-                                }]}
-                                value={referralCode}
-                                onChangeText={setReferralCode}
-                                placeholder="输入推荐码"
-                                placeholderTextColor={isDark ? '#9CA3AF' : '#6B7280'}
-                            />
-                        </View>
-
-                        <View style={styles.referralModalButtons}>
-                            <TouchableOpacity
-                                style={[styles.referralButton, styles.cancelButton]}
-                                onPress={() => setShowReferralModal(false)}
-                            >
-                                <ThemedText style={styles.cancelButtonText}>取消</ThemedText>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={[styles.referralButton, styles.continueButton]}
-                                onPress={handleContinuePurchase}
-                            >
-                                <ThemedText style={styles.continueButtonText}>继续</ThemedText>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-            )}
         </SafeAreaView>
     );
 }
@@ -406,73 +348,6 @@ const styles = StyleSheet.create({
         marginBottom: 40,
     },
     buyButtonText: {
-        color: '#FFFFFF',
-        fontSize: 16,
-        fontWeight: '600',
-    },
-    modalOverlay: {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    referralModal: {
-        width: '90%',
-        maxWidth: 400,
-        borderRadius: 16,
-        padding: 20,
-    },
-    referralModalHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 20,
-    },
-    referralModalTitle: {
-        fontSize: 18,
-        fontWeight: '600',
-    },
-    referralInputContainer: {
-        marginBottom: 20,
-    },
-    referralLabel: {
-        fontSize: 14,
-        fontWeight: '500',
-        marginBottom: 8,
-    },
-    referralInput: {
-        height: 44,
-        borderWidth: 1,
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        fontSize: 16,
-    },
-    referralModalButtons: {
-        flexDirection: 'row',
-        gap: 12,
-    },
-    referralButton: {
-        flex: 1,
-        paddingVertical: 12,
-        borderRadius: 8,
-        alignItems: 'center',
-    },
-    cancelButton: {
-        backgroundColor: '#F3F4F6',
-    },
-    cancelButtonText: {
-        color: '#6B7280',
-        fontSize: 16,
-        fontWeight: '600',
-    },
-    continueButton: {
-        backgroundColor: '#18AD53',
-    },
-    continueButtonText: {
         color: '#FFFFFF',
         fontSize: 16,
         fontWeight: '600',
