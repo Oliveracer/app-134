@@ -1,12 +1,7 @@
 import { StyleSheet, ScrollView, View, Alert, Modal, TextInput, TouchableOpacity, Animated, Platform, RefreshControl, Share, FlatList, Linking } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ToastManager } from '../../utils/toast';
-import { getAppVersion } from '../../utils/versionUtils';
-import { versionManager, UpdateInfo } from '../../utils/versionManager';
-import * as FileSystem from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
-import * as IntentLauncher from 'expo-intent-launcher';
+import { ToastManager } from '@/utils/toast';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Card } from 'react-native-elements';
 import { CustomButton, PrimaryButton, SecondaryButton, SuccessButton } from '@/components/CustomButton';
@@ -19,20 +14,20 @@ import { TransactionHistory } from '@/components/TransactionHistory';
 import SciFiAnimatedTitle from '@/components/SciFiAnimatedTitle';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useWallet } from '@/contexts/WalletContext';
-import { usePaymentPassword } from '../../contexts/PaymentPasswordContext';
+import { usePaymentPassword } from '@/contexts/PaymentPasswordContext';
 import { useRouter, useGlobalSearchParams } from 'expo-router';
-import { CHAINS, DEFAULT_TOKENS, TokenInfo } from '../../constants/rpc';
-import { getNativeBalance, getTokenBalance, getTokenInfo, generateTransferData, sendNativeTransaction, sendTokenTransaction, calculateMaxNativeAmount, getGasPrice } from '../../utils/blockchain';
-import { calculateCnyValue } from '../../utils/currencyConverter';
-import { formatBalanceDisplay, formatBalancePrecise, getBalanceUnitDescription } from '../../utils/format';
-import { getTokenImageSmart, getChainImage } from '../../utils/imageUtils';
+import { CHAINS, DEFAULT_TOKENS, TokenInfo } from '@/constants/rpc';
+import { getNativeBalance, getTokenBalance, getTokenInfo, generateTransferData, sendNativeTransaction, sendTokenTransaction, calculateMaxNativeAmount, getGasPrice } from '@/utils/blockchain';
+import { calculateCnyValue } from '@/utils/currencyConverter';
+import { formatBalanceDisplay, formatBalancePrecise, getBalanceUnitDescription } from '@/utils/format';
+import { getTokenImageSmart, getChainImage } from '@/utils/imageUtils';
 import { Image } from 'expo-image';
 import { PAGE_TITLES, TITLE_HEIGHT_CONFIG } from '@/constants/Titles';
 import AccountsModal from '@/components/AccountsModal';
 import CreateAccountModal from '@/components/CreateAccountModal';
 import CreateMnemonicModal from '@/components/CreateMnemonicModal';
-import PaymentPasswordModal from '../../components/PaymentPasswordModal';
-import PaymentPasswordVerifyModal from '../../components/PaymentPasswordVerifyModal';
+import PaymentPasswordModal from '@/components/PaymentPasswordModal';
+import PaymentPasswordVerifyModal from '@/components/PaymentPasswordVerifyModal';
 import QRCode from 'react-native-qrcode-svg';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { getCardStyle, getTextStyle, getButtonStyle, getMonospaceFont, getScrollViewProps } from '@/utils/platformStyles';
@@ -40,6 +35,7 @@ import { useAndroidFadeIn, useAndroidRefreshAnimation } from '@/utils/androidAni
 import { getCryptoPrices, formatCNYPrice, calculateTokenValueCNY, type CryptoPrice } from '@/utils/cryptoPrice';
 import { Invitation, shouldShowInvitation, shouldShowInvitationForAddress } from '@/components/Invitation';
 import { Asset } from 'expo-asset';
+import * as Sharing from 'expo-sharing';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { ActivityBanner } from '@/components/ActivityBanner';
 import { ACTIVITY_BANNERS } from '@/constants/banners';
@@ -55,39 +51,9 @@ export default function HomeScreen() {
   const { isPasswordSet, isPasswordVerified, resetPasswordVerification } = usePaymentPassword();
   const routerNav = useRouter();
   const searchParams = useGlobalSearchParams();
+  const [showInvitation, setShowInvitation] = useState(false);
   // 钱包是否可用（硬件钱包已连接 或 使用内部钱包）
   const isWalletAvailable = walletConnected || walletMode === 'internal';
-  const [showInvitation, setShowInvitation] = useState(false);
-  const [manualInvitationVisible, setManualInvitationVisible] = useState(false);
-  const [hasUpdateNotification, setHasUpdateNotification] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
-  const [showUpdateModal, setShowUpdateModal] = useState(false);
-  const [showDownloadProgress, setShowDownloadProgress] = useState(false);
-  const [downloadProgress, setDownloadProgress] = useState(0);
-  // 版本检测和更新通知
-  useEffect(() => {
-    const checkVersionOnStart = async () => {
-      try {
-        // 检查是否有更新通知
-        const hasNotification = await versionManager.hasUpdateNotification();
-        setHasUpdateNotification(hasNotification);
-
-        // 检查是否需要检查更新（每次打开应用都检测）
-        const shouldCheck = await versionManager.shouldCheckForUpdate(0);
-        if (shouldCheck) {
-          const result = await versionManager.silentCheckForUpdate();
-          if (result.hasUpdate && result.updateInfo) {
-            setHasUpdateNotification(true);
-            setUpdateInfo(result.updateInfo);
-          }
-        }
-      } catch (error) {
-        console.error('版本检测失败:', error);
-      }
-    };
-
-    checkVersionOnStart();
-  }, []);
   const [selectedChain, setSelectedChain] = useState('life');
   const [tokens, setTokens] = useState<Record<string, TokenInfo[]>>({});
   const [tokenCnyValues, setTokenCnyValues] = useState<Record<string, string>>({});
@@ -118,6 +84,8 @@ export default function HomeScreen() {
 
   // 支付密码相关弹窗
   const [paymentPasswordSetupModalVisible, setPaymentPasswordSetupModalVisible] = useState(false);
+  // 手动邀请码弹框状态
+  const [manualInvitationVisible, setManualInvitationVisible] = useState(false);
 
   const [invitationLoading, setInvitationLoading] = useState(false);
   // 数字滚动动画相关
@@ -1789,29 +1757,57 @@ export default function HomeScreen() {
     }
   };
 
-
   // 检查更新函数
   const handleCheckUpdate = async () => {
     try {
       // 显示检查更新提示
       ToastManager.show('正在检查更新...', 'info');
 
-      // 调用版本管理器检查更新
-      const result = await versionManager.checkForUpdate();
+      // 获取当前版本号
+      const currentVersion = '1.0.10'; // 从app.json获取
 
-      if (result.hasUpdate && result.updateInfo) {
-        // 有新版本，显示更新详情弹窗
-        setUpdateInfo(result.updateInfo);
-        setShowUpdateModal(true);
-        setHasUpdateNotification(true);
-      } else if (result.error) {
-        // 网络错误，显示错误提示
-        ToastManager.show(result.error, 'error');
+      // 调用你的服务器API检查更新
+      const response = await fetch('https://life-mainnet.com/api/v1/check-update', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          currentVersion: currentVersion,
+          platform: Platform.OS,
+          appId: 'com.qiqiqi.lifeapp', // 你的应用包名
+        }),
+      });
+
+      const updateInfo = await response.json();
+
+      if (updateInfo.success && updateInfo.hasUpdate) {
+        // 有新版本
+        Alert.alert(
+          '发现新版本',
+          `新版本 ${updateInfo.newVersion} 已发布\n\n更新内容：\n${updateInfo.releaseNotes || '修复了一些问题，提升了用户体验'}`,
+          [
+            { text: '稍后', style: 'cancel' },
+            {
+              text: '立即更新',
+              onPress: () => {
+                if (Platform.OS === 'android') {
+                  // Android: 下载APK
+                  ToastManager.show('正在跳转到下载页面...', 'info');
+                  // 使用Linking打开下载链接
+                  Linking.openURL(updateInfo.downloadUrl || 'https://life-mainnet.com/download');
+                } else {
+                  // iOS: 跳转App Store
+                  ToastManager.show('正在跳转到App Store...', 'info');
+                  Linking.openURL(updateInfo.appStoreUrl || 'https://apps.apple.com/app/lifechain');
+                }
+              }
+            }
+          ]
+        );
       } else {
         // 已是最新版本
         ToastManager.show('已是最新版本', 'success');
-        setHasUpdateNotification(false);
-        await versionManager.clearUpdateNotification();
       }
     } catch (error) {
       console.error('检查更新失败:', error);
@@ -1832,128 +1828,6 @@ export default function HomeScreen() {
               }
             }
           }
-        ]
-      );
-    }
-  };
-
-  // 处理更新逻辑 - 直接下载并安装APK
-  const handleUpdate = async (updateInfo: UpdateInfo) => {
-    try {
-      if (Platform.OS === 'android' && updateInfo.downloadUrl) {
-        await downloadAndInstallAPK(updateInfo.downloadUrl);
-      } else if (updateInfo.appStoreUrl) {
-        ToastManager.show('正在跳转到应用商店...', 'info');
-        await Linking.openURL(updateInfo.appStoreUrl);
-      } else {
-        ToastManager.show('暂无下载链接', 'error');
-      }
-    } catch (error) {
-      console.error('更新失败:', error);
-      ToastManager.show('更新失败，请稍后重试', 'error');
-    }
-  };
-
-  // 下载并安装APK（带进度条）
-  const downloadAndInstallAPK = async (downloadUrl: string) => {
-    try {
-      // 显示下载进度弹窗
-      setShowDownloadProgress(true);
-      setDownloadProgress(0);
-
-      // 生成文件名和路径
-      const fileName = `life-update-${Date.now()}.apk`;
-      const cacheDir = (FileSystem as any).cacheDirectory;
-      const fileUri = cacheDir + fileName;
-
-      console.log('开始下载APK:', downloadUrl);
-      console.log('保存路径:', fileUri);
-
-      // 使用带进度回调的下载
-      const downloadResult = await FileSystem.downloadAsync(
-        downloadUrl,
-        fileUri,
-        {
-          progressCallback: (progress: any) => {
-            const progressPercent = Math.round((progress.totalBytesWritten / progress.totalBytesExpectedToWrite) * 100);
-            setDownloadProgress(progressPercent);
-            console.log(`下载进度: ${progressPercent}%`);
-          }
-        } as any
-      );
-
-      console.log('下载结果:', downloadResult);
-
-      if (downloadResult.status === 200) {
-        setDownloadProgress(100);
-        ToastManager.show('下载完成，准备安装...', 'success');
-
-        // 等待一下让用户看到100%进度
-        setTimeout(async () => {
-          setShowDownloadProgress(false);
-
-          try {
-            // Android: 使用 Intent 直接调起系统安装器
-            if (Platform.OS === 'android') {
-              // 方法1: 尝试使用 getContentUriAsync
-              try {
-                const contentUri = await (FileSystem as any).getContentUriAsync(fileUri);
-                console.log('Content URI:', contentUri);
-
-                await (IntentLauncher as any).startActivityAsync((IntentLauncher as any).ActivityAction.VIEW, {
-                  data: contentUri,
-                  type: 'application/vnd.android.package-archive',
-                  flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
-                });
-
-                ToastManager.show('已调用系统安装器', 'info');
-              } catch (contentUriError) {
-                console.log('Content URI方法失败，尝试直接文件路径:', contentUriError);
-
-                // 方法2: 使用直接文件路径
-                await (IntentLauncher as any).startActivityAsync((IntentLauncher as any).ActivityAction.VIEW, {
-                  data: `file://${fileUri}`,
-                  type: 'application/vnd.android.package-archive',
-                  flags: 1,
-                });
-
-                ToastManager.show('已调用系统安装器', 'info');
-              }
-            } else {
-              // iOS 或其它平台兜底（理论上不会走到）
-              await Sharing.shareAsync(fileUri, {
-                mimeType: 'application/vnd.android.package-archive',
-                dialogTitle: '安装应用更新'
-              });
-            }
-          } catch (installError) {
-            console.error('安装失败:', installError);
-            ToastManager.show('安装失败，请手动安装APK文件', 'error');
-
-            // 不再回退到浏览器，而是提示用户手动安装
-            Alert.alert(
-              '安装失败',
-              '自动安装失败，请手动安装下载的APK文件。\n\n文件位置：' + fileUri,
-              [
-                { text: '确定', style: 'default' }
-              ]
-            );
-          }
-        }, 1000);
-      } else {
-        throw new Error(`下载失败，状态码: ${downloadResult.status}`);
-      }
-    } catch (error) {
-      console.error('下载安装APK失败:', error);
-      setShowDownloadProgress(false);
-      ToastManager.show('下载失败，请检查网络连接', 'error');
-
-      // 不再回退到浏览器，而是提示用户手动下载
-      Alert.alert(
-        '下载失败',
-        'APK下载失败，请检查网络连接后重试，或手动下载APK文件。\n\n下载链接：' + downloadUrl,
-        [
-          { text: '确定', style: 'default' }
         ]
       );
     }
@@ -2340,7 +2214,10 @@ export default function HomeScreen() {
 
               <TouchableOpacity
                 style={styles.rechargeButton}
-                onPress={() => routerNav.push('/new-page')}
+                onPress={() => {
+                  console.log('去充值按钮点击，跳转到C2C页面');
+                  routerNav.push('/c2c');
+                }}
               >
                 <ThemedText style={styles.rechargeButtonText}>
                   去充值
@@ -2445,7 +2322,6 @@ export default function HomeScreen() {
                 <ThemedText style={styles.functionButtonText}>交易历史</ThemedText>
               </TouchableOpacity>
 
-
               {/* 更多按钮 */}
               <TouchableOpacity
                 style={styles.functionButton}
@@ -2487,10 +2363,6 @@ export default function HomeScreen() {
                       strokeWidth="1.6"
                     />
                   </Svg>
-                  {/* 更新通知红点 */}
-                  {hasUpdateNotification && (
-                    <View style={styles.updateNotificationDot} />
-                  )}
                 </View>
                 <ThemedText style={styles.functionButtonText}>更多</ThemedText>
               </TouchableOpacity>
@@ -3625,6 +3497,7 @@ export default function HomeScreen() {
                 <Ionicons name="chevron-forward" size={16} color={isDark ? '#CBD5E0' : '#718096'} />
               </TouchableOpacity>
 
+
               {/* 连接/断开钱包 */}
               <TouchableOpacity
                 onPress={() => {
@@ -3723,13 +3596,7 @@ export default function HomeScreen() {
                 }}
                 style={styles.moreMenuItem}
               >
-                <View style={styles.moreMenuItemIconContainer}>
-                  <Ionicons name="refresh-outline" size={20} color="#3B82F6" />
-                  {/* 更新通知红点 */}
-                  {hasUpdateNotification && (
-                    <View style={styles.updateNotificationDotSmall} />
-                  )}
-                </View>
+                <Ionicons name="refresh-outline" size={20} color="#3B82F6" />
                 <ThemedText style={[styles.moreMenuItemText, { color: isDark ? '#fff' : '#333' }]}>
                   检查更新
                 </ThemedText>
@@ -3753,117 +3620,6 @@ export default function HomeScreen() {
         onClose={() => setManualInvitationVisible(false)}
         forceShow={true}
       />
-
-      {/* 更新详情弹窗 */}
-      <Modal
-        visible={showUpdateModal}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setShowUpdateModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.updateModalContainer, { backgroundColor: isDark ? '#1a1a1a' : '#fff' }]}>
-            <View style={styles.updateModalHeader}>
-              <ThemedText style={[styles.updateModalTitle, { color: isDark ? '#fff' : '#333' }]}>
-                发现新版本
-              </ThemedText>
-              <TouchableOpacity
-                onPress={() => setShowUpdateModal(false)}
-                style={styles.updateModalCloseButton}
-              >
-                <Ionicons name="close" size={24} color={isDark ? '#fff' : '#333'} />
-              </TouchableOpacity>
-            </View>
-
-            {updateInfo && (
-              <>
-                <View style={styles.updateModalContent}>
-                  <View style={styles.updateVersionInfo}>
-                    <ThemedText style={[styles.updateVersionText, { color: isDark ? '#fff' : '#333' }]}>
-                      新版本 {updateInfo.newVersion}
-                    </ThemedText>
-                    <ThemedText style={[styles.updateSizeText, { color: isDark ? '#999' : '#666' }]}>
-                      {updateInfo.fileSize ? `文件大小: ${(updateInfo.fileSize / 1024 / 1024).toFixed(1)}MB` : ''}
-                    </ThemedText>
-                  </View>
-
-                  <View style={styles.updateReleaseNotes}>
-                    <ThemedText style={[styles.updateReleaseNotesTitle, { color: isDark ? '#fff' : '#333' }]}>
-                      更新内容：
-                    </ThemedText>
-                    <ThemedText style={[styles.updateReleaseNotesText, { color: isDark ? '#ccc' : '#666' }]}>
-                      {updateInfo.releaseNotes || '修复了一些问题，提升了用户体验'}
-                    </ThemedText>
-                  </View>
-                </View>
-
-                <View style={styles.updateModalActions}>
-                  {!updateInfo.forceUpdate && (
-                    <TouchableOpacity
-                      onPress={() => {
-                        setShowUpdateModal(false);
-                        setHasUpdateNotification(false);
-                        versionManager.clearUpdateNotification();
-                      }}
-                      style={[styles.updateButton, styles.updateButtonSecondary]}
-                    >
-                      <ThemedText style={styles.updateButtonSecondaryText}>稍后</ThemedText>
-                    </TouchableOpacity>
-                  )}
-
-                  <TouchableOpacity
-                    onPress={async () => {
-                      setShowUpdateModal(false);
-                      setHasUpdateNotification(false);
-                      await versionManager.clearUpdateNotification();
-                      await handleUpdate(updateInfo);
-                    }}
-                    style={[styles.updateButton, styles.updateButtonPrimary]}
-                  >
-                    <ThemedText style={styles.updateButtonPrimaryText}>立即更新</ThemedText>
-                  </TouchableOpacity>
-                </View>
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
-
-      {/* 下载进度弹窗 */}
-      <Modal
-        visible={showDownloadProgress}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => { }} // 下载过程中不允许关闭
-      >
-        <View style={styles.downloadProgressOverlay}>
-          <View style={styles.downloadProgressContainer}>
-            <View style={styles.downloadProgressHeader}>
-              <ThemedText style={styles.downloadProgressTitle}>正在下载更新</ThemedText>
-            </View>
-
-            <View style={styles.downloadProgressContent}>
-              <View style={styles.downloadProgressBarContainer}>
-                <View style={styles.downloadProgressBar}>
-                  <View
-                    style={[
-                      styles.downloadProgressBarFill,
-                      { width: `${downloadProgress}%` }
-                    ]}
-                  />
-                </View>
-                <ThemedText style={styles.downloadProgressText}>
-                  {downloadProgress}%
-                </ThemedText>
-              </View>
-
-              <ThemedText style={styles.downloadProgressSubtitle}>
-                请稍候，正在下载更新包...
-              </ThemedText>
-            </View>
-          </View>
-        </View>
-      </Modal>
 
       {/* 分享设置弹窗 */}
       <Modal
@@ -5136,182 +4892,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
-    position: 'relative',
-  },
-
-  // 更新通知红点样式
-  updateNotificationDot: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FF3B30',
-  },
-  updateNotificationDotSmall: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#FF3B30',
-  },
-  moreMenuItemIconContainer: {
-    position: 'relative',
-  },
-
-  // 更新弹窗样式
-  updateModalContainer: {
-    width: '90%',
-    maxWidth: 400,
-    borderRadius: 16,
-    padding: 0,
-    elevation: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-  },
-  updateModalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E5E5',
-  },
-  updateModalTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  updateModalCloseButton: {
-    width: 32,
-    height: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  updateModalContent: {
-    padding: 20,
-  },
-  updateVersionInfo: {
-    marginBottom: 16,
-  },
-  updateVersionText: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  updateSizeText: {
-    fontSize: 14,
-  },
-  updateReleaseNotes: {
-    marginBottom: 8,
-  },
-  updateReleaseNotesTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  updateReleaseNotesText: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  updateModalActions: {
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    gap: 12,
-  },
-  updateButton: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  updateButtonPrimary: {
-    backgroundColor: '#007AFF',
-  },
-  updateButtonSecondary: {
-    backgroundColor: '#F2F2F7',
-    borderWidth: 1,
-    borderColor: '#C7C7CC',
-  },
-  updateButtonPrimaryText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  updateButtonSecondaryText: {
-    color: '#007AFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-
-  // 下载进度弹窗样式
-  downloadProgressOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  downloadProgressContainer: {
-    width: '80%',
-    maxWidth: 320,
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 0,
-    elevation: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-  },
-  downloadProgressHeader: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E5E5',
-  },
-  downloadProgressTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    textAlign: 'center',
-    color: '#1C1C1E',
-  },
-  downloadProgressContent: {
-    padding: 20,
-  },
-  downloadProgressBarContainer: {
-    marginBottom: 16,
-  },
-  downloadProgressBar: {
-    height: 8,
-    backgroundColor: '#E5E5E5',
-    borderRadius: 4,
-    overflow: 'hidden',
-    marginBottom: 8,
-  },
-  downloadProgressBarFill: {
-    height: '100%',
-    backgroundColor: '#007AFF',
-    borderRadius: 4,
-  },
-  downloadProgressText: {
-    fontSize: 16,
-    fontWeight: '600',
-    textAlign: 'center',
-    color: '#007AFF',
-  },
-  downloadProgressSubtitle: {
-    fontSize: 14,
-    color: '#8E8E93',
-    textAlign: 'center',
-    lineHeight: 20,
   },
   functionButtonText: {
     fontSize: 12,

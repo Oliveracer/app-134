@@ -1,0 +1,10 @@
+layout.tsx
+c2c.tsx
+identity-verification.tsx
+merchant-application.tsx
+merchant-certification-buy.tsx
+merchant-certification-sell.tsx
+publish-ad.tsx放在app目录下
+
+index.tsx在app\(tabs)目录下
+

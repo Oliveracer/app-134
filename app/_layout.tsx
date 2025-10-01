@@ -57,6 +57,12 @@ export default function RootLayout() {
                 <Stack.Screen name="ads" options={{ headerShown: false }} />
                 <Stack.Screen name="chat" options={{ headerShown: false }} />
                 <Stack.Screen name="nft-detail" options={{ headerShown: false }} />
+                <Stack.Screen name="c2c" options={{ headerShown: false }} />
+                <Stack.Screen name="publish-ad" options={{ headerShown: false }} />
+                <Stack.Screen name="merchant-application" options={{ headerShown: false }} />
+                <Stack.Screen name="identity-verification" options={{ headerShown: false }} />
+                <Stack.Screen name="merchant-certification-buy" options={{ headerShown: false }} />
+                <Stack.Screen name="merchant-certification-sell" options={{ headerShown: false }} />
               </Stack>
               <StatusBar style="auto" />
             </ThemeProvider>
