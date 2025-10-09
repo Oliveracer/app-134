@@ -116,6 +116,12 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
       return;
     }
 
+    // 如果是生态文明文旅VIP轮播图，直接跳转到网页页面
+    if (banner.id === 'eco-tourism-vip') {
+      router.push('/eco-tourism');
+      return;
+    }
+
     setSelectedBanner(banner);
     setModalVisible(true);
     showModalAnimation();
@@ -357,6 +363,30 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
                     >
                       <ThemedText style={styles.nftGoButtonText}>GO &gt;</ThemedText>
                     </TouchableOpacity>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          } else if (banner.id === 'eco-tourism-vip') {
+            // 第四张轮播图：生态文明文旅VIP
+            return (
+              <TouchableOpacity
+                key={banner.id}
+                activeOpacity={0.9}
+                onPress={() => handleBannerPress(banner)}
+                style={styles.bannerCard}
+              >
+                <View style={styles.ecoTourismCard}>
+                  {/* 背景图片 */}
+                  <Image
+                    source={require('../assets/ice-snow.jpg')}
+                    style={styles.ecoTourismBackgroundImage}
+                    contentFit="cover"
+                  />
+
+                  {/* 居中文字 */}
+                  <View style={styles.ecoTourismTextContainer}>
+                    <ThemedText style={styles.ecoTourismTitle}>生态文明文旅 NFT</ThemedText>
                   </View>
                 </View>
               </TouchableOpacity>
@@ -786,5 +816,48 @@ const styles = StyleSheet.create({
     color: '#000000',
     fontSize: 10,
     fontWeight: '600',
+  },
+
+  // 生态文明文旅VIP轮播图样式
+  ecoTourismCard: {
+    height: 104,
+    width: '100%',
+    borderRadius: 12,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  ecoTourismBackgroundImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  ecoTourismOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  ecoTourismTextContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  ecoTourismTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.9)',
+    textShadowOffset: { width: 2, height: 2 },
+    textShadowRadius: 4,
   },
 });

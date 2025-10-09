@@ -63,6 +63,7 @@ export default function RootLayout() {
                 <Stack.Screen name="identity-verification" options={{ headerShown: false }} />
                 <Stack.Screen name="merchant-certification-buy" options={{ headerShown: false }} />
                 <Stack.Screen name="merchant-certification-sell" options={{ headerShown: false }} />
+                <Stack.Screen name="eco-tourism" options={{ headerShown: false }} />
               </Stack>
               <StatusBar style="auto" />
             </ThemeProvider>

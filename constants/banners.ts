@@ -34,6 +34,14 @@ export const ACTIVITY_BANNERS: BannerData[] = [
     buttonText: 'GO >',
     link: 'nft',
   },
+  {
+    id: 'eco-tourism-vip',
+    image: require('../assets/ice-snow.jpg'),
+    title: '生态文明文旅VIP',
+    description: '享受专属文旅服务，体验生态文明建设成果',
+    buttonText: '了解更多',
+    link: 'eco-tourism',
+  },
 ];
 
 // 调整后的图片尺寸配置（更适合手机端全屏展示）

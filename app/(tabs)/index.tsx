@@ -2212,13 +2212,7 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               </View>
 
-              <TouchableOpacity
-                style={styles.rechargeButton}
-                onPress={() => {
-                  console.log('去充值按钮点击，跳转到C2C页面');
-                  routerNav.push('/c2c');
-                }}
-              >
+              <TouchableOpacity style={styles.rechargeButton}>
                 <ThemedText style={styles.rechargeButtonText}>
                   去充值
                 </ThemedText>
@@ -3497,6 +3491,20 @@ export default function HomeScreen() {
                 <Ionicons name="chevron-forward" size={16} color={isDark ? '#CBD5E0' : '#718096'} />
               </TouchableOpacity>
 
+              {/* C2C */}
+              <TouchableOpacity
+                onPress={() => {
+                  setMoreMenuVisible(false);
+                  routerNav.push('/c2c');
+                }}
+                style={styles.moreMenuItem}
+              >
+                <Ionicons name="swap-horizontal" size={20} color="#FF9500" />
+                <ThemedText style={[styles.moreMenuItemText, { color: isDark ? '#fff' : '#333' }]}>
+                  C2C
+                </ThemedText>
+                <Ionicons name="chevron-forward" size={16} color={isDark ? '#CBD5E0' : '#718096'} />
+              </TouchableOpacity>
 
               {/* 连接/断开钱包 */}
               <TouchableOpacity
