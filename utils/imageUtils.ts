@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
  */
 export function getTokenImage(symbol: string): any {
   const upperSymbol = symbol.toUpperCase();
-  
+
   // 根据代币符号返回对应的本地图片
   switch (upperSymbol) {
     case 'LIFE':
@@ -19,6 +19,8 @@ export function getTokenImage(symbol: string): any {
       return require('../assets/pic/bnb.png');
     case 'USDT':
       return require('../assets/pic/usdt.png');
+    case 'IAS':
+      return require('../assets/pic/ias.jpg');
     default:
       // 其他代币返回null，让UI层处理空图标
       return null;
@@ -32,7 +34,7 @@ export function getTokenImage(symbol: string): any {
  */
 export function getChainImage(chainKey: string): any {
   const lowerChainKey = chainKey.toLowerCase();
-  
+
   // 根据链标识返回对应的本地图片
   switch (lowerChainKey) {
     case 'life':
@@ -56,7 +58,7 @@ export function getCustomTokenImage(contractAddress: string): any {
   if (!contractAddress) {
     return require('../assets/pic/life.png');
   }
-  
+
   // 对于自定义代币，目前统一返回默认图片
   // 如需支持特定自定义代币，需要在这里添加静态require语句
   return require('../assets/pic/life.png');
@@ -77,7 +79,7 @@ export function checkImageExists(imagePath: string): boolean {
     '../assets/pic/ethereum-chain.png',
     '../assets/pic/bnb-chain.png'
   ];
-  
+
   return knownImages.includes(imagePath);
 }
 
@@ -123,12 +125,12 @@ export function getTokenImageSmart(tokenInfo: { symbol?: string; address?: strin
       return tokenImage;
     }
   }
-  
+
   // 如果symbol没有匹配，尝试使用合约地址
   if (tokenInfo.address && tokenInfo.address !== '0x0000000000000000000000000000000000000000') {
     return getCustomTokenImage(tokenInfo.address);
   }
-  
+
   // 最后返回默认图片
   return require('../assets/pic/life.png');
 }

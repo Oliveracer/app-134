@@ -107,5 +107,11 @@ export const DEFAULT_TOKENS: Record<string, TokenInfo[]> = {
       name: 'Tether USD',
       decimals: 18,
     },
+    {
+      address: '0x5b9D4EE3D8372bF01F8dE6aaAd6F77318d0F5E5c', // IAS
+      symbol: 'IAS',
+      name: 'IAS',
+      decimals: 18,
+    },
   ],
 };

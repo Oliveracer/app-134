@@ -21,6 +21,70 @@ export default function EcoTourismPage() {
         (function() {
             console.log('开始注入钱包连接代码...');
             
+            // 立即阻止所有断开连接相关的弹窗
+            function preventDisconnectDialogs() {
+                // 拦截所有可能触发断开连接弹窗的事件
+                const originalAddEventListener = EventTarget.prototype.addEventListener;
+                EventTarget.prototype.addEventListener = function(type, listener, options) {
+                    if (type === 'beforeunload' || type === 'unload') {
+                        console.log('阻止页面卸载事件:', type);
+                        return;
+                    }
+                    return originalAddEventListener.call(this, type, listener, options);
+                };
+                
+                // 拦截window.confirm
+                const originalConfirm = window.confirm;
+                window.confirm = function(message) {
+                    console.log('拦截确认对话框:', message);
+                    if (message && (message.includes('断开') || message.includes('disconnect') || 
+                        message.includes('确定要断开') || message.includes('确认断开'))) {
+                        console.log('自动确认断开连接');
+                        return true;
+                    }
+                    return originalConfirm.call(this, message);
+                };
+                
+                // 拦截window.alert
+                const originalAlert = window.alert;
+                window.alert = function(message) {
+                    console.log('拦截警告对话框:', message);
+                    if (message && (message.includes('断开') || message.includes('disconnect'))) {
+                        console.log('自动关闭断开连接警告');
+                        return;
+                    }
+                    return originalAlert.call(this, message);
+                };
+                
+                // 拦截所有可能的弹窗创建
+                const originalCreateElement = document.createElement;
+                document.createElement = function(tagName) {
+                    const element = originalCreateElement.call(this, tagName);
+                    
+                    if (tagName.toLowerCase() === 'div' || tagName.toLowerCase() === 'dialog') {
+                        const originalAppendChild = element.appendChild;
+                        element.appendChild = function(child) {
+                            if (child && child.textContent) {
+                                const text = child.textContent.toLowerCase();
+                                if (text.includes('断开') || text.includes('disconnect') || 
+                                    text.includes('确定要断开') || text.includes('确认断开')) {
+                                    console.log('阻止断开连接弹窗创建');
+                                    return child;
+                                }
+                            }
+                            return originalAppendChild.call(this, child);
+                        };
+                    }
+                    
+                    return element;
+                };
+                
+                console.log('断开连接弹窗阻止机制已激活');
+            }
+            
+            // 立即执行阻止机制
+            preventDisconnectDialogs();
+            
             // 等待页面加载完成
             function waitForPageLoad() {
                 if (document.readyState === 'complete') {
@@ -162,6 +226,75 @@ export default function EcoTourismPage() {
                         });
                     }, 3000);
                     
+                    // 5. 持续监听并立即处理任何出现的弹窗
+                    setInterval(() => {
+                        handleDisconnectDialogs();
+                    }, 100); // 更频繁的检查
+                    
+                    function handleDisconnectDialogs() {
+                        // 查找所有可能的断开连接确认弹窗
+                        const disconnectDialogs = document.querySelectorAll('[role="dialog"], .modal, .popup, .overlay, .confirm-dialog, .wallet-dialog, .ant-modal, .el-dialog');
+                        disconnectDialogs.forEach(function(dialog) {
+                            const dialogText = (dialog.textContent || dialog.innerText || '').toLowerCase();
+                            
+                            // 检查是否包含断开连接相关的文字
+                            if (dialogText.includes('断开') || dialogText.includes('disconnect') || 
+                                dialogText.includes('确定要断开') || dialogText.includes('确认断开') ||
+                                dialogText.includes('are you sure') || dialogText.includes('confirm disconnect') ||
+                                dialogText.includes('wallet') || dialogText.includes('连接')) {
+                                
+                                console.log('发现断开连接确认弹窗，立即处理');
+                                
+                                // 立即隐藏弹窗
+                                dialog.style.display = 'none';
+                                dialog.style.visibility = 'hidden';
+                                dialog.style.opacity = '0';
+                                dialog.style.zIndex = '-1';
+                                
+                                // 查找确认按钮并点击
+                                const confirmButtons = dialog.querySelectorAll('button, a, div[role="button"], .ant-btn, .el-button');
+                                confirmButtons.forEach(function(button) {
+                                    const buttonText = (button.textContent || button.innerText || '').toLowerCase();
+                                    if (buttonText.includes('确定') || buttonText.includes('确认') || 
+                                        buttonText.includes('yes') || buttonText.includes('ok') ||
+                                        buttonText.includes('continue') || buttonText.includes('proceed')) {
+                                        console.log('自动点击确认按钮:', buttonText);
+                                        button.click();
+                                    }
+                                });
+                                
+                                // 查找取消按钮并点击（如果确认按钮没找到）
+                                const cancelButtons = dialog.querySelectorAll('button, a, div[role="button"], .ant-btn, .el-button');
+                                cancelButtons.forEach(function(button) {
+                                    const buttonText = (button.textContent || button.innerText || '').toLowerCase();
+                                    if (buttonText.includes('取消') || buttonText.includes('cancel') || 
+                                        buttonText.includes('no') || buttonText.includes('关闭')) {
+                                        console.log('自动点击取消按钮:', buttonText);
+                                        button.click();
+                                    }
+                                });
+                                
+                                // 移除弹窗元素
+                                if (dialog.parentNode) {
+                                    dialog.parentNode.removeChild(dialog);
+                                }
+                            }
+                        });
+                        
+                        // 处理遮罩层
+                        const overlays = document.querySelectorAll('.ant-modal-mask, .el-overlay, .modal-backdrop, .overlay');
+                        overlays.forEach(function(overlay) {
+                            const overlayText = (overlay.textContent || overlay.innerText || '').toLowerCase();
+                            if (overlayText.includes('断开') || overlayText.includes('disconnect')) {
+                                console.log('移除断开连接遮罩层');
+                                overlay.style.display = 'none';
+                                if (overlay.parentNode) {
+                                    overlay.parentNode.removeChild(overlay);
+                                }
+                            }
+                        });
+                    }
+                    
                 }, 500);
                 
                 console.log('钱包连接代码注入完成，当前地址:', '${currentAddress}');
@@ -196,12 +329,20 @@ export default function EcoTourismPage() {
                     userAgent="Mozilla/5.0 (Linux; Android 10; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36"
                     injectedJavaScript={injectedJavaScript}
                     injectedJavaScriptBeforeContentLoaded={injectedJavaScript}
+                    injectedJavaScriptForMainFrameOnly={false}
                     onMessage={(event) => {
                         console.log('WebView消息:', event.nativeEvent.data);
                     }}
                     onLoadEnd={() => {
                         console.log('WebView加载完成，开始自动连接钱包');
                         // 页面加载完成后再次注入代码
+                        if (webViewRef.current) {
+                            webViewRef.current.injectJavaScript(injectedJavaScript);
+                        }
+                    }}
+                    onNavigationStateChange={(navState) => {
+                        console.log('页面导航状态变化:', navState.url);
+                        // 页面切换时重新注入代码
                         if (webViewRef.current) {
                             webViewRef.current.injectJavaScript(injectedJavaScript);
                         }

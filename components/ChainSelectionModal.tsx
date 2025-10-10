@@ -35,10 +35,20 @@ export default function ChainSelectionModal({
     const colorScheme = useColorScheme();
     const isDark = colorScheme === 'dark';
 
-    const chainList = Object.entries(CHAINS).map(([key, chain]) => ({
-        key,
-        ...chain,
-    }));
+    // 添加"全部"选项
+    const allChainsOption = {
+        key: 'all',
+        name: '全部',
+        icon: 'apps-outline' as const,
+    };
+
+    const chainList = [
+        allChainsOption,
+        ...Object.entries(CHAINS).map(([key, chain]) => ({
+            key,
+            ...chain,
+        }))
+    ];
 
     const handleSelectChain = (chainKey: string) => {
         onSelectChain(chainKey);
@@ -109,11 +119,21 @@ export default function ChainSelectionModal({
                                 activeOpacity={0.7}
                             >
                                 <View style={styles.chainItemContent}>
-                                    <Image
-                                        source={getChainImage(chain.key)}
-                                        style={styles.chainIcon}
-                                        contentFit="contain"
-                                    />
+                                    {chain.key === 'all' ? (
+                                        <View style={[styles.chainIcon, styles.allChainsIcon]}>
+                                            <Ionicons
+                                                name="apps-outline"
+                                                size={24}
+                                                color="#8b5cf6"
+                                            />
+                                        </View>
+                                    ) : (
+                                        <Image
+                                            source={getChainImage(chain.key)}
+                                            style={styles.chainIcon}
+                                            contentFit="contain"
+                                        />
+                                    )}
                                     <ThemedText style={[styles.chainName, { color: isDark ? '#FFFFFF' : '#000000' }]}>
                                         {chain.name}
                                     </ThemedText>
@@ -211,6 +231,10 @@ const styles = StyleSheet.create({
         width: 32,
         height: 32,
         marginRight: 16,
+    },
+    allChainsIcon: {
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     chainName: {
         fontSize: 16,
