@@ -54,7 +54,7 @@ export default function HomeScreen() {
   const [showInvitation, setShowInvitation] = useState(false);
   // 钱包是否可用（硬件钱包已连接 或 使用内部钱包）
   const isWalletAvailable = walletConnected || walletMode === 'internal';
-  const [selectedChain, setSelectedChain] = useState('life');
+  const [selectedChain, setSelectedChain] = useState('all'); // 默认显示所有链
   const [tokens, setTokens] = useState<Record<string, TokenInfo[]>>({});
   const [tokenCnyValues, setTokenCnyValues] = useState<Record<string, string>>({});
   const [cryptoPrices, setCryptoPrices] = useState<Record<string, CryptoPrice>>({});
@@ -1866,8 +1866,21 @@ export default function HomeScreen() {
     }
   };
 
-  const currentChain = CHAINS[selectedChain];
-  const currentTokens = tokens[selectedChain] || [];
+  const currentChain = selectedChain === 'all' ? CHAINS['life'] : CHAINS[selectedChain];
+
+  // 计算当前显示的代币列表
+  const currentTokens = selectedChain === 'all'
+    ? [
+      // 优先显示LIF链的LIF币
+      ...(tokens['life'] || []).filter(token => token.symbol === 'LIF').map(token => ({ ...token, chainKey: 'life' })),
+      // 然后显示LIF链的其他代币
+      ...(tokens['life'] || []).filter(token => token.symbol !== 'LIF').map(token => ({ ...token, chainKey: 'life' })),
+      // 接着显示BNB链的代币
+      ...(tokens['bsc'] || []).map(token => ({ ...token, chainKey: 'bsc' })),
+      // 最后显示ETH链的代币
+      ...(tokens['ethereum'] || []).map(token => ({ ...token, chainKey: 'ethereum' })),
+    ]
+    : (tokens[selectedChain] || []).map(token => ({ ...token, chainKey: selectedChain }));
 
   // 新增：API基础URL常量
   const API_BASE_URL = 'https://life-mainnet.com/nft/v1';
@@ -2173,11 +2186,19 @@ export default function HomeScreen() {
                     onPress={() => setChainDropdownVisible(true)}
                   >
                     <View style={styles.chainIconWrapper}>
-                      <Image
-                        source={getChainImage(selectedChain)}
-                        style={styles.chainIconImage}
-                        contentFit="contain"
-                      />
+                      {selectedChain === 'all' ? (
+                        <Ionicons
+                          name="apps-outline"
+                          size={20}
+                          color="#8b5cf6"
+                        />
+                      ) : (
+                        <Image
+                          source={getChainImage(selectedChain)}
+                          style={styles.chainIconImage}
+                          contentFit="contain"
+                        />
+                      )}
                     </View>
                   </TouchableOpacity>
 
@@ -2439,18 +2460,30 @@ export default function HomeScreen() {
                 <View style={styles.assetsList}>
                   {currentTokens.map((token, index) => (
                     <View key={index} style={styles.assetItem}>
-                      <View style={styles.assetIcon}>
-                        {getTokenImageSmart(token) ? (
-                          <Image
-                            source={getTokenImageSmart(token)}
-                            style={styles.assetIconImage}
-                            contentFit="contain"
-                          />
-                        ) : (
-                          <View style={styles.assetIconPlaceholder}>
-                            <ThemedText style={styles.assetIconText}>
-                              {token.symbol.charAt(0)}
-                            </ThemedText>
+                      <View style={styles.assetIconWrapper}>
+                        <View style={styles.assetIcon}>
+                          {getTokenImageSmart(token) ? (
+                            <Image
+                              source={getTokenImageSmart(token)}
+                              style={styles.assetIconImage}
+                              contentFit="contain"
+                            />
+                          ) : (
+                            <View style={styles.assetIconPlaceholder}>
+                              <ThemedText style={styles.assetIconText}>
+                                {token.symbol.charAt(0)}
+                              </ThemedText>
+                            </View>
+                          )}
+                        </View>
+                        {/* 链徽章图标 */}
+                        {(token as any).chainKey && (
+                          <View style={styles.chainBadge}>
+                            <Image
+                              source={getChainImage((token as any).chainKey)}
+                              style={styles.chainBadgeImage}
+                              contentFit="contain"
+                            />
                           </View>
                         )}
                       </View>
@@ -4833,12 +4866,65 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
   },
+  assetIconWrapper: {
+    position: 'relative',
+    width: 48,
+    height: 48,
+    marginRight: 12,
+  },
   assetIcon: {
     width: 48,
     height: 48,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  chainBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: 'white',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
+  },
+  chainBadgeImage: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+  },
+  assetIconWrapper: {
+    position: 'relative',
+    width: 48,
+    height: 48,
     marginRight: 12,
+  },
+  assetIcon: {
+    width: 48,
+    height: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  chainBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: 'white',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
+  },
+  chainBadgeImage: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
   },
   assetIconImage: {
     width: 32,
