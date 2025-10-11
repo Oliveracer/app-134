@@ -1,0 +1,78 @@
+验证邀请码接口 - 真实响应格式
+
+  接口路径: GET /api/users/validate-invite-code
+
+  请求参数:
+  - code: 邀请码（必填，字符串）
+
+  请求示例:
+  GET https://iaskj.work/api/users/validate-invite-code?code=NDQZ2L52
+
+  ---
+  响应格式
+
+  1. 普通邀请码（有效）
+
+  {
+      "code": 200,
+      "success": true,
+      "message": "ok",
+      "data": {
+          "valid": true,                                              // 邀请码有效
+          "type": "normal",                                           // 邀请码类型：普通用户邀请码
+          "referrerAddress": "0x9df22f824bdb655cf894559810175dbf9ca21777",  // 推荐人钱包地址
+          "inviteCode": "NDQZ2L52"                                    // 邀请码（原值返回）
+      }
+  }
+
+  2. 系统特殊码（TOTAL）
+
+  {
+      "code": 200,
+      "success": true,
+      "message": "ok",
+      "data": {
+          "valid": true,           // 邀请码有效
+          "type": "total",         // 邀请码类型：系统特殊码
+          "referrerAddress": null, // 推荐人地址为空（系统码无推荐人）
+          "inviteCode": "TOTAL2024" // 系统邀请码
+      }
+  }
+
+  3. 邀请码无效
+
+  {
+      "code": 200,
+      "success": true,
+      "message": "ok",
+      "data": {
+          "valid": false,        // 邀请码无效
+          "reason": "NOT_FOUND"  // 失败原因
+      }
+  }
+
+  ---
+  字段说明
+
+  | 字段              | 类型          | 说明                                     |
+  |-----------------|-------------|----------------------------------------|
+  | valid           | Boolean     | 邀请码是否有效                                |
+  | type            | String      | 邀请码类型："normal" 普通用户邀请码 / "total" 系统特殊码 |
+  | referrerAddress | String/Null | 推荐人钱包地址（type为total时为null）              |
+  | inviteCode      | String      | 邀请码原值                                  |
+  | reason          | String      | 失败原因（仅当valid为false时返回）                 |
+
+  ---
+  业务逻辑说明
+
+  1. 普通邀请码 (type: "normal")
+    - 由普通用户生成的邀请码
+    - 有对应的推荐人地址 (referrerAddress)
+    - 使用此码注册会建立推荐关系，推荐人可获得佣金
+  2. 系统特殊码 (type: "total")
+    - 系统配置的特殊邀请码（环境变量 TOTAL_INVITE_CODE）
+    - 无推荐人地址 (referrerAddress: null)
+    - 用于无推荐人的用户注册，会计入统计但不发放佣金
+  3. 无效邀请码
+    - valid: false
+    - 返回失败原因 reason: "NOT_FOUND"

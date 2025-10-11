@@ -1523,7 +1523,8 @@ export default function HomeScreen() {
 
   // 添加一个专门的刷新成功提示函数
   const showRefreshSuccess = () => {
-    ToastManager.refreshSuccess(CHAINS[selectedChain].name);
+    const chainName = selectedChain === 'all' ? '全部链' : CHAINS[selectedChain]?.name || '当前链';
+    ToastManager.refreshSuccess(chainName);
   };
 
   // 手动刷新函数
