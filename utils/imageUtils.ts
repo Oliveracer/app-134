@@ -20,7 +20,7 @@ export function getTokenImage(symbol: string): any {
     case 'USDT':
       return require('../assets/pic/usdt.png');
     case 'IAS':
-      return require('../assets/pic/ias.jpg');
+      return require('../assets/pic/ias.png');
     default:
       // 其他代币返回null，让UI层处理空图标
       return null;
