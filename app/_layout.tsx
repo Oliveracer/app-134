@@ -44,6 +44,15 @@ export default function RootLayout() {
                 <Stack.Screen name="import-wallet" options={{ headerShown: false }} />
                 <Stack.Screen name="switch-account" options={{ headerShown: false }} />
                 <Stack.Screen name="add-shipping-address" options={{ headerShown: false }} />
+                <Stack.Screen name="edit-shipping-address" options={{ headerShown: false }} />
+                <Stack.Screen
+                  name="manage-shipping-addresses"
+                  options={{
+                    headerShown: true,
+                    title: '收货地址管理',
+                    headerTitleAlign: 'center',
+                  }}
+                />
                 <Stack.Screen name="create-post" options={{ headerShown: false }} />
                 <Stack.Screen name="search" options={{ headerShown: false }} />
                 <Stack.Screen name="backup" options={{ headerShown: false }} />
@@ -64,6 +73,8 @@ export default function RootLayout() {
                 <Stack.Screen name="merchant-certification-buy" options={{ headerShown: false }} />
                 <Stack.Screen name="merchant-certification-sell" options={{ headerShown: false }} />
                 <Stack.Screen name="eco-tourism" options={{ headerShown: false }} />
+                <Stack.Screen name="travel-nft" options={{ headerShown: false }} />
+                <Stack.Screen name="(nft-tabs)" options={{ headerShown: false }} />
               </Stack>
               <StatusBar style="auto" />
             </ThemeProvider>

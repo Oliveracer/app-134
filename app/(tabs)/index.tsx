@@ -1367,9 +1367,31 @@ export default function HomeScreen() {
     return totalCNY;
   }, [tokens, selectedChain, cryptoPrices]);
 
+  // 计算全链资产总和（计算所有链的所有代币）
+  const calculateTotalAssetsCNY = useCallback(() => {
+    let totalCNY = 0;
+
+    // 遍历所有链
+    Object.keys(tokens).forEach(chainKey => {
+      const chainTokens = tokens[chainKey] || [];
+
+      // 遍历该链的所有代币
+      chainTokens.forEach(token => {
+        if (token.balance && cryptoPrices[token.symbol]) {
+          totalCNY += calculateTokenValueCNY(token.balance, cryptoPrices[token.symbol].priceCNY);
+        }
+      });
+    });
+
+    return totalCNY;
+  }, [tokens, cryptoPrices]);
+
   // 数字滚动动画
   useEffect(() => {
-    const newTarget = calculateCurrentChainTotalCNY();
+    // 根据选中的链计算目标值
+    const newTarget = selectedChain === 'all'
+      ? calculateTotalAssetsCNY()
+      : calculateCurrentChainTotalCNY();
     setTargetValue(newTarget);
 
     // 清除之前的动画
@@ -1406,51 +1428,7 @@ export default function HomeScreen() {
         clearInterval(animationRef.current);
       }
     };
-  }, [calculateCurrentChainTotalCNY, cryptoPrices, tokens, selectedChain]);
-
-  // 计算全链资产总和（计算 LIFE + BNB + ETH + LIF + 所有链的USDT）
-  const calculateTotalAssetsCNY = useCallback(() => {
-    let totalCNY = 0;
-
-    // 计算 LIFE
-    const lifeTokens = tokens.life || [];
-    const lifeToken = lifeTokens.find(t => t.symbol === 'LIFE');
-    if (lifeToken && cryptoPrices.LIFE) {
-      totalCNY += calculateTokenValueCNY(lifeToken.balance, cryptoPrices.LIFE.priceCNY);
-    }
-
-    // 计算 LIF（在各链中查找）
-    Object.values(tokens).forEach(chainTokens => {
-      const lifToken = chainTokens.find(t => t.symbol === 'LIF');
-      if (lifToken && cryptoPrices.LIF) {
-        totalCNY += calculateTokenValueCNY(lifToken.balance, cryptoPrices.LIF.priceCNY);
-      }
-    });
-
-    // 计算 BNB
-    const bscTokens = tokens.bsc || [];
-    const bnbToken = bscTokens.find(t => t.symbol === 'BNB');
-    if (bnbToken && cryptoPrices.BNB) {
-      totalCNY += calculateTokenValueCNY(bnbToken.balance, cryptoPrices.BNB.priceCNY);
-    }
-
-    // 计算 ETH
-    const ethTokens = tokens.ethereum || [];
-    const ethToken = ethTokens.find(t => t.symbol === 'ETH');
-    if (ethToken && cryptoPrices.ETH) {
-      totalCNY += calculateTokenValueCNY(ethToken.balance, cryptoPrices.ETH.priceCNY);
-    }
-
-    // 计算所有链的USDT
-    Object.values(tokens).forEach(chainTokens => {
-      const usdtToken = chainTokens.find(t => t.symbol === 'USDT');
-      if (usdtToken && cryptoPrices.USDT) {
-        totalCNY += calculateTokenValueCNY(usdtToken.balance, cryptoPrices.USDT.priceCNY);
-      }
-    });
-
-    return totalCNY;
-  }, [tokens, cryptoPrices]);
+  }, [calculateCurrentChainTotalCNY, calculateTotalAssetsCNY, cryptoPrices, tokens, selectedChain]);
 
   // 创建一个稳定的加载函数引用
   const loadBalancesRef = useRef(loadBalances);

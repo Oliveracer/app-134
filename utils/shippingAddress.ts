@@ -20,7 +20,7 @@ export interface ApiResponse<T> {
 }
 
 // API基础配置
-const API_BASE_URL = 'https://life-mainnet.com/nft/v1/wallet';
+const API_BASE_URL = 'https://iaskj.work/api';
 
 // 获取当前用户钱包地址
 const getWalletAddress = (): string => {
@@ -44,7 +44,6 @@ const apiCall = async (endpoint: string, options: RequestInit = {}, walletAddres
         const response = await fetch(`${API_BASE_URL}${endpoint}`, {
             headers: {
                 'Content-Type': 'application/json',
-                'x-wallet-address': currentWalletAddress,
                 ...options.headers,
             },
             ...options,
@@ -75,9 +74,18 @@ export const addShippingAddress = async (
     addressData: Omit<ShippingAddress, 'id' | 'created_at' | 'updated_at'>,
     walletAddress?: string
 ): Promise<ApiResponse<ShippingAddress>> => {
+    // 转换字段名以匹配后端API
+    const apiData = {
+        wallet_address: walletAddress,
+        recipient_name: addressData.recipient_name,
+        phone_number: addressData.phone_number,
+        address_detail: `${addressData.address} ${addressData.house_number}`,
+        is_default: addressData.is_default || false,
+    };
+
     return await apiCall('/shipping-addresses', {
         method: 'POST',
-        body: JSON.stringify(addressData),
+        body: JSON.stringify(apiData),
     }, walletAddress);
 };
 

@@ -11,6 +11,7 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   Linking,
+  Alert,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { ThemedText } from '@/components/ThemedText';
@@ -24,7 +25,6 @@ import WalletVerificationModal from '@/components/WalletVerificationModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { Alert } from 'react-native';
 
 const { width: screenWidth } = Dimensions.get('window');
 const BANNER_WIDTH = screenWidth - 24; // 左右各留12px边距
@@ -116,9 +116,9 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
       return;
     }
 
-    // 如果是生态文明文旅VIP轮播图，直接跳转到网页页面
+    // 如果是生态文明文旅VIP轮播图，直接跳转到NFT商城
     if (banner.id === 'eco-tourism-vip') {
-      router.push('/eco-tourism');
+      router.push('/(nft-tabs)/nft-mall');
       return;
     }
 
