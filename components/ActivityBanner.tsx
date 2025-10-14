@@ -379,15 +379,10 @@ export const ActivityBanner: React.FC<ActivityBannerProps> = ({
                 <View style={styles.ecoTourismCard}>
                   {/* 背景图片 */}
                   <Image
-                    source={require('../assets/ice-snow.jpg')}
+                    source={require('../assets/pic/ice_lun.png')}
                     style={styles.ecoTourismBackgroundImage}
                     contentFit="cover"
                   />
-
-                  {/* 居中文字 */}
-                  <View style={styles.ecoTourismTextContainer}>
-                    <ThemedText style={styles.ecoTourismTitle}>生态文明文旅 NFT</ThemedText>
-                  </View>
                 </View>
               </TouchableOpacity>
             );

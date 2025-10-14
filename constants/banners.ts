@@ -36,7 +36,7 @@ export const ACTIVITY_BANNERS: BannerData[] = [
   },
   {
     id: 'eco-tourism-vip',
-    image: require('../assets/ice-snow.jpg'),
+    image: require('../assets/pic/ice_lun.png'),
     title: '生态文明文旅VIP',
     description: '享受专属文旅服务，体验生态文明建设成果',
     buttonText: '了解更多',

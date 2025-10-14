@@ -2,8 +2,11 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 import { Platform, View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function NFTTabLayout() {
+    const insets = useSafeAreaInsets();
+
     return (
         <Tabs
             screenOptions={{
@@ -13,9 +16,9 @@ export default function NFTTabLayout() {
                     backgroundColor: '#fff',
                     borderTopWidth: 1,
                     borderTopColor: '#E5E5EA',
-                    height: Platform.OS === 'ios' ? 85 : 60,
-                    paddingBottom: Platform.OS === 'ios' ? 25 : 5,
-                    paddingTop: 5,
+                    height: (Platform.OS === 'ios' ? 100 : 98) + insets.bottom, // 增加高度30px
+                    paddingBottom: Math.max(insets.bottom + 38, Platform.OS === 'ios' ? 58 : 46), // 增加底部内边距30px
+                    paddingTop: 8, // 减少顶部内边距，让图标往上
                 },
                 tabBarLabelStyle: {
                     fontSize: 12,

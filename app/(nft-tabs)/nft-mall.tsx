@@ -140,8 +140,9 @@ export default function NFTMallPage() {
                                         style={styles.usdtIcon}
                                     />
                                     <Text style={styles.priceValue}>
-                                        {product.price} {product.currency}
+                                        {parseFloat(product.price).toFixed(2)}
                                     </Text>
+                                    <Text style={styles.currencyText}>{product.currency}</Text>
                                 </View>
 
                                 <View style={styles.stockRow}>
@@ -242,6 +243,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginBottom: 6,
         gap: 4,
+        flexWrap: 'wrap',
     },
     usdtIcon: {
         width: 16,
@@ -252,6 +254,13 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: '700',
         color: '#34C759',
+        flexShrink: 0,
+    },
+    currencyText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: '#34C759',
+        marginLeft: 2,
     },
     stockRow: {
         flexDirection: 'row',

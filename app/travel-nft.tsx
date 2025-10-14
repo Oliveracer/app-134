@@ -16,6 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useWallet } from '@/contexts/WalletContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ethers } from 'ethers';
 import { CHAINS } from '@/constants/rpc';
 
@@ -80,6 +81,7 @@ interface ShippingAddress {
 
 export default function TravelNFTPage() {
     const { currentAddress, getAccount } = useWallet();
+    const insets = useSafeAreaInsets();
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [product, setProduct] = useState<NFTProduct | null>(null);
@@ -420,11 +422,20 @@ export default function TravelNFTPage() {
 
     return (
         <View style={styles.container}>
-            {/* 渐变背景 */}
+            {/* 渐变背景 - 顶部到屏幕二分之一 */}
             <LinearGradient
-                colors={['#C8E6C9', '#E8F5E9', '#F1F8E9']}
+                colors={['#C8E6C9', '#E8F5E9', '#F1F8E9', '#FFFFFF']}
                 style={styles.gradientBackground}
             />
+
+            {/* 顶部导航栏 */}
+            <View style={styles.header}>
+                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+                    <Ionicons name="chevron-back" size={24} color="#000000" />
+                </TouchableOpacity>
+                <Text style={styles.headerTitle}>NFT</Text>
+                <View style={styles.headerSpacer} />
+            </View>
 
             <ScrollView
                 style={styles.scrollView}
@@ -433,78 +444,98 @@ export default function TravelNFTPage() {
                 }
                 showsVerticalScrollIndicator={false}
             >
-                {/* 顶部返回按钮 */}
-                <View style={styles.topBar}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                        <Ionicons name="chevron-back" size={28} color="#000" />
-                    </TouchableOpacity>
-                    <Text style={styles.topTitle}>NFT</Text>
-                    <View style={{ width: 40 }} />
+                {/* NFT 图片展示区 */}
+                <View style={styles.nftVisualSection}>
+                    <View style={styles.nftIconContainer}>
+                        {/* NFT图片 */}
+                        <View style={styles.nftIconWrapper}>
+                            <Image
+                                source={{ uri: product.image }}
+                                style={styles.nftIconImage}
+                                resizeMode="contain"
+                            />
+                        </View>
+                        {/* 展台底座 */}
+                        <Image
+                            source={require('@/assets/img/6824.png')}
+                            style={styles.platformImage}
+                            resizeMode="contain"
+                        />
+                    </View>
                 </View>
 
-                {/* NFT 卡片展示区 */}
-                <View style={styles.nftCardContainer}>
-                    {/* 邮票边框卡片 */}
-                    <View style={styles.stampCard}>
-                        <View style={styles.stampBorder}>
-                            <Image source={{ uri: product.image }} style={styles.nftImage} />
-                            <Text style={styles.stampText}>冰雪文旅VIP</Text>
+                {/* NFT 信息区域 */}
+                <View style={styles.nftInfoSection}>
+                    <Text style={styles.nftTitle}>冰雪文旅NFT</Text>
+
+                    {/* 限量标签 */}
+                    <View style={styles.limitedTagContainer}>
+                        <View style={styles.limitedTagWrapper}>
+                            <LinearGradient
+                                colors={['rgba(143, 242, 118, 1)', 'rgba(62, 255, 196, 1)']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                                style={styles.limitedTagLeft}
+                            >
+                                <Text style={styles.limitedTagText}>限量</Text>
+                            </LinearGradient>
+                            <View style={styles.limitedTagRight}>
+                                <Text style={styles.quantityText}>{product.supply.remaining}份</Text>
+                            </View>
                         </View>
                     </View>
 
-                    {/* 底座效果 */}
-                    <View style={styles.cardBase} />
-                </View>
-
-                {/* 产品名称和价格 */}
-                <View style={styles.productInfoSection}>
-                    <Text style={styles.productTitle}>冰雪文旅NFT</Text>
-
-                    <TouchableOpacity
-                        style={styles.priceContainer}
-                        onPress={onRefresh}
-                        activeOpacity={0.7}
-                    >
-                        <View style={styles.priceBadge}>
-                            <Text style={styles.priceBadgeText}>限量</Text>
-                        </View>
-                        <Text style={styles.stockText}>{product.supply.remaining}份</Text>
-                    </TouchableOpacity>
-
-                    <Text style={styles.rightsLabel}>NFT的权益</Text>
-                </View>
-
-                {/* 权益详情卡片 */}
-                <View style={styles.benefitsCard}>
-                    <Text style={styles.benefitsTitle}>生态文明冰雪文旅VIP</Text>
-                    <Text style={styles.benefitsSubtitle}>
-                        20次卡门票赠送（凭实体卡入场），每次门票单价198元
-                    </Text>
+                    <Text style={styles.benefitsHeading}>NFT的权益</Text>
 
                     {/* 权益列表 */}
                     <View style={styles.benefitsList}>
                         <View style={styles.benefitItem}>
-                            <Ionicons name="checkmark-circle" size={20} color="#34C759" />
+                            <View style={styles.benefitIcon}>
+                                <Ionicons name="checkmark" size={12} color="#18AD53" />
+                            </View>
                             <Text style={styles.benefitText}>玉泉鹿鸣谷（原玉泉国际狩猎场）</Text>
                         </View>
 
                         <View style={styles.benefitItem}>
-                            <Ionicons name="checkmark-circle" size={20} color="#34C759" />
+                            <View style={styles.benefitIcon}>
+                                <Ionicons name="checkmark" size={12} color="#18AD53" />
+                            </View>
                             <Text style={styles.benefitText}>太平湖温泉酒店</Text>
                         </View>
 
                         <View style={styles.benefitItem}>
-                            <Ionicons name="checkmark-circle" size={20} color="#34C759" />
+                            <View style={styles.benefitIcon}>
+                                <Ionicons name="checkmark" size={12} color="#18AD53" />
+                            </View>
                             <Text style={styles.benefitText}>上京国际滑雪场</Text>
+                        </View>
+
+                        <View style={styles.benefitItem}>
+                            <View style={styles.benefitIcon}>
+                                <Ionicons name="checkmark" size={12} color="#18AD53" />
+                            </View>
+                            <Text style={styles.benefitText}>20次卡门票赠送（凭实体卡入场）</Text>
+                        </View>
+
+                        <View style={styles.benefitItem}>
+                            <View style={styles.benefitIcon}>
+                                <Ionicons name="checkmark" size={12} color="#18AD53" />
+                            </View>
+                            <Text style={styles.benefitText}>每次门票单价198元</Text>
                         </View>
                     </View>
                 </View>
 
-                <View style={{ height: 120 }} />
+                <View style={{ height: 100 }} />
             </ScrollView>
 
             {/* 底部购买按钮 */}
-            <View style={styles.bottomBar}>
+            <View style={[
+                styles.bottomContainer,
+                {
+                    paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 34 : 16),
+                }
+            ]}>
                 <TouchableOpacity
                     style={[
                         styles.buyButton,
@@ -723,20 +754,20 @@ export default function TravelNFTPage() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        position: 'relative',
+        backgroundColor: '#FFFFFF',
     },
     gradientBackground: {
         position: 'absolute',
         left: 0,
         right: 0,
         top: 0,
-        bottom: 0,
+        height: '25%',
     },
     loadingContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#E8F5E9',
+        backgroundColor: '#FFFFFF',
     },
     loadingText: {
         marginTop: 16,
@@ -747,7 +778,7 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#E8F5E9',
+        backgroundColor: '#FFFFFF',
         padding: 20,
     },
     errorText: {
@@ -779,25 +810,132 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 16,
+        paddingVertical: 8,
         paddingTop: Platform.OS === 'ios' ? 50 : 20,
-        paddingBottom: 16,
-        backgroundColor: '#fff',
-        borderBottomWidth: 1,
-        borderBottomColor: '#eee',
     },
     backButton: {
-        width: 40,
-        height: 40,
-        justifyContent: 'center',
-        alignItems: 'center',
+        padding: 8,
     },
     headerTitle: {
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: '600',
-        color: '#000',
+        color: '#000000',
+    },
+    headerSpacer: {
+        width: 40,
     },
     scrollView: {
         flex: 1,
+    },
+    nftVisualSection: {
+        height: 200,
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingTop: 30,
+        backgroundColor: 'transparent',
+    },
+    nftIconContainer: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+    },
+    nftIconWrapper: {
+        width: 120,
+        height: 120,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    nftIconImage: {
+        width: 100,
+        height: 100,
+    },
+    platformImage: {
+        width: 220,
+        height: 80,
+        marginTop: 8,
+    },
+    nftInfoSection: {
+        paddingHorizontal: 20,
+        paddingVertical: 16,
+    },
+    nftTitle: {
+        fontSize: 20,
+        fontWeight: 'bold',
+        textAlign: 'center',
+        marginBottom: 12,
+        color: '#1A202C',
+    },
+    limitedTagContainer: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 20,
+    },
+    limitedTagWrapper: {
+        flexDirection: 'row',
+        borderRadius: 6,
+        overflow: 'hidden',
+    },
+    limitedTagLeft: {
+        paddingHorizontal: 12,
+        paddingVertical: 4,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    limitedTagRight: {
+        backgroundColor: '#F3F4F6',
+        paddingHorizontal: 12,
+        paddingVertical: 4,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    limitedTagText: {
+        color: '#FFFFFF',
+        fontSize: 12,
+        fontWeight: '600',
+    },
+    quantityText: {
+        fontSize: 12,
+        color: '#374151',
+        fontWeight: '600',
+    },
+    benefitsHeading: {
+        fontSize: 16,
+        fontWeight: '600',
+        textAlign: 'center',
+        marginBottom: 16,
+        color: '#1A202C',
+    },
+    benefitsList: {
+        gap: 12,
+        alignItems: 'center',
+    },
+    benefitItem: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        justifyContent: 'center',
+        width: '100%',
+        paddingHorizontal: 20,
+    },
+    benefitIcon: {
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        backgroundColor: '#F0FDF4',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: 12,
+        marginTop: 2,
+    },
+    benefitText: {
+        fontSize: 14,
+        color: '#6B7280',
+        flex: 1,
+        textAlign: 'left',
+    },
+    bottomContainer: {
+        paddingHorizontal: 20,
+        paddingVertical: 16,
+        backgroundColor: '#FFFFFF',
     },
     nftImage: {
         width: '100%',
@@ -906,31 +1044,36 @@ const styles = StyleSheet.create({
         bottom: 0,
         left: 0,
         right: 0,
-        backgroundColor: '#fff',
+        backgroundColor: 'transparent',
         paddingHorizontal: 20,
-        paddingVertical: 16,
-        paddingBottom: Platform.OS === 'ios' ? 32 : 16,
-        borderTopLeftRadius: 20,
-        borderTopRightRadius: 20,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-        elevation: 10,
+        paddingVertical: 12,
+        paddingBottom: Platform.OS === 'ios' ? 20 : 12,
     },
     buyButton: {
         backgroundColor: '#1A1A1A',
-        borderRadius: 25,
-        paddingVertical: 16,
+        borderRadius: 20,
+        paddingVertical: 10,
+        paddingHorizontal: 75,
         alignItems: 'center',
+        justifyContent: 'center',
+        alignSelf: 'center',
+        shadowColor: '#000',
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 4,
+        marginBottom: 40,
     },
     buyButtonDisabled: {
         backgroundColor: '#ccc',
     },
     buyButtonText: {
-        fontSize: 18,
+        color: '#FFFFFF',
+        fontSize: 16,
         fontWeight: '600',
-        color: '#fff',
     },
     modalOverlay: {
         position: 'absolute',

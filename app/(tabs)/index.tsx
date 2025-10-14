@@ -895,24 +895,27 @@ export default function HomeScreen() {
         }
       } else {
         // 代币：直接使用全部余额（但需要检查主币gas是否充足）
+        // 获取实际的链key（如果是'all'，使用token的chainKey）
+        const actualChain = selectedToken.chainKey || (selectedChain === 'all' ? 'life' : selectedChain);
+
         const tokenBalance = await getTokenBalance(
-          selectedChain,
+          actualChain,
           selectedToken.address,
           currentAddress,
           selectedToken.decimals
         );
 
         // 检查主币余额是否足够支付gas
-        const nativeBalance = await getNativeBalance(selectedChain, currentAddress);
-        const gasPrice = await getGasPrice(selectedChain);
+        const nativeBalance = await getNativeBalance(actualChain, currentAddress);
+        const gasPrice = await getGasPrice(actualChain);
         const gasLimit = 70000; // ERC20转账的gas限制
         const gasCostInWei = BigInt(gasPrice) * BigInt(gasLimit);
-        const gasCostInEth = Number(gasCostInWei) / Math.pow(10, CHAINS[selectedChain].decimals);
+        const gasCostInEth = Number(gasCostInWei) / Math.pow(10, CHAINS[actualChain].decimals);
 
         if (parseFloat(nativeBalance) < gasCostInEth) {
           ToastManager.error({
             title: 'Gas费不足',
-            message: `需要至少 ${gasCostInEth.toFixed(6)} ${CHAINS[selectedChain].symbol} 作为gas费`
+            message: `需要至少 ${gasCostInEth.toFixed(6)} ${CHAINS[actualChain].symbol} 作为gas费`
           });
           return;
         }
@@ -1090,10 +1093,13 @@ export default function HomeScreen() {
 
                   let receipt;
 
+                  // 获取实际的链key（如果是'all'，使用token的chainKey）
+                  const actualChain = selectedToken?.chainKey || (selectedChain === 'all' ? 'life' : selectedChain);
+
                   if (isNativeToken) {
                     // 发送主币交易
                     receipt = await sendNativeTransaction(
-                      selectedChain,
+                      actualChain,
                       account.privateKey,
                       recipientAddress,
                       transferAmount
@@ -1101,7 +1107,7 @@ export default function HomeScreen() {
                   } else {
                     // 发送代币交易
                     receipt = await sendTokenTransaction(
-                      selectedChain,
+                      actualChain,
                       account.privateKey,
                       selectedToken.address,
                       recipientAddress,
@@ -1158,8 +1164,12 @@ export default function HomeScreen() {
       // 硬件钱包：生成交易数据供签名
       setGeneratingTx(true);
       try {
+        // 获取实际的链key（如果是'all'，使用token的chainKey）
+        const actualChain = selectedToken?.chainKey || (selectedChain === 'all' ? 'life' : selectedChain);
+
         console.log('Generating transaction data:', {
           selectedChain,
+          actualChain,
           currentAddress,
           recipientAddress,
           transferAmount,
@@ -1167,7 +1177,7 @@ export default function HomeScreen() {
         });
 
         const txData = await generateTransferData(
-          selectedChain,
+          actualChain,
           currentAddress,
           recipientAddress,
           transferAmount,
@@ -2780,12 +2790,14 @@ export default function HomeScreen() {
                 onPress={() => {
                   setSelectedTokenType('native');
                   // 设置主币代币信息
+                  const actualChain = selectedChain === 'all' ? 'life' : selectedChain;
                   const nativeToken = {
                     address: '0x0000000000000000000000000000000000000000',
                     symbol: currentChain.symbol,
-                    decimals: CHAINS[selectedChain].decimals,
-                    name: CHAINS[selectedChain].name,
-                    balance: currentTokens.find(t => t.symbol === currentChain.symbol)?.balance || '0'
+                    decimals: CHAINS[actualChain].decimals,
+                    name: CHAINS[actualChain].name,
+                    balance: currentTokens.find(t => t.symbol === currentChain.symbol)?.balance || '0',
+                    chainKey: actualChain
                   };
                   setSelectedToken(nativeToken);
                 }}
@@ -2828,13 +2840,25 @@ export default function HomeScreen() {
                   if (usdtToken) {
                     setSelectedToken(usdtToken);
                   } else {
-                    // 如果找不到USDT，创建一个默认的USDT代币信息
+                    // 如果找不到USDT，根据当前链创建默认的USDT代币信息
+                    const actualChain = selectedChain === 'all' ? 'life' : selectedChain;
+                    const usdtAddresses = {
+                      life: '0x8BdCaeaBe4cc30C3F32510880f310044f34DA3F3',
+                      ethereum: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+                      bsc: '0x55d398326f99059fF775485246999027B3197955'
+                    };
+                    const usdtDecimals = {
+                      life: 18,
+                      ethereum: 6,
+                      bsc: 18
+                    };
                     const defaultUsdtToken = {
-                      address: '0xdAC17F958D2ee523a2206206994597C13D831ec7', // USDT合约地址
+                      address: usdtAddresses[actualChain],
                       symbol: 'USDT',
-                      decimals: 6,
+                      decimals: usdtDecimals[actualChain],
                       name: 'Tether USD',
-                      balance: '0'
+                      balance: '0',
+                      chainKey: actualChain
                     };
                     setSelectedToken(defaultUsdtToken);
                   }
