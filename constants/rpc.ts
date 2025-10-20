@@ -49,10 +49,130 @@ export const CHAINS: Record<string, ChainConfig> = {
 
 // USDT 合约地址
 export const USDT_CONTRACTS: Record<string, string> = {
-  life: '0x8BdCaeaBe4cc30C3F32510880f310044f34DA3F3',
+  life: '0xB9c04De2803d668277271eBcaE7239161fDAdEb1',
   ethereum: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
   bsc: '0x55d398326f99059fF775485246999027B3197955',
 };
+
+// Escrow 托管合约地址（用于C2C订单）
+export const ESCROW_CONTRACT_ADDRESS = '0x5cAb4FeAbe4538F79F4519137F39e181C70D7D43';
+
+// C2C 团队长订单 API 配置
+export const C2C_API_CONFIG = {
+  BASE_URL: 'https://life-mainnet.com/ctoc/v1/team-leader',
+  ENDPOINTS: {
+    ORDERS: '/orders',                    // 创建卖单
+    BUY_ORDERS: '/buy-orders',           // 创建买单
+    PAYMENT_METHODS: '/payment-methods', // 获取收款方式
+  }
+};
+
+// Escrow 合约 ABI（用于锁定资产）
+export const ESCROW_CONTRACT_ABI = [
+  // lockFunds - 锁定LIF原生币
+  {
+    type: 'function',
+    name: 'lockFunds',
+    stateMutability: 'payable',
+    payable: true,
+    inputs: [{ name: 'orderId', type: 'string' }],
+    outputs: []
+  },
+  // lockERC20Funds - 锁定ERC20代币（如USDT）
+  {
+    type: 'function',
+    name: 'lockERC20Funds',
+    constant: false,
+    payable: false,
+    inputs: [
+      { name: 'token', type: 'address' },
+      { name: 'amount', type: 'uint256' },
+      { name: 'orderId', type: 'string' }
+    ],
+    outputs: [{ name: '', type: 'uint256' }]
+  },
+  // getContractLIFBalance - 查询合约LIF余额
+  {
+    type: 'function',
+    name: 'getContractLIFBalance',
+    constant: true,
+    stateMutability: 'view',
+    payable: false,
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256' }]
+  },
+  // getContractERC20Balance - 查询合约ERC20余额
+  {
+    type: 'function',
+    name: 'getContractERC20Balance',
+    constant: true,
+    stateMutability: 'view',
+    payable: false,
+    inputs: [{ name: 'token', type: 'address' }],
+    outputs: [{ name: '', type: 'uint256' }]
+  }
+];
+
+// ERC20 标准 ABI（用于USDT等代币操作）
+export const ERC20_ABI = [
+  // approve - 授权
+  {
+    type: 'function',
+    name: 'approve',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'spender', type: 'address' },
+      { name: 'amount', type: 'uint256' }
+    ],
+    outputs: [{ name: '', type: 'bool' }]
+  },
+  // allowance - 查询授权额度
+  {
+    type: 'function',
+    name: 'allowance',
+    stateMutability: 'view',
+    inputs: [
+      { name: 'owner', type: 'address' },
+      { name: 'spender', type: 'address' }
+    ],
+    outputs: [{ name: '', type: 'uint256' }]
+  },
+  // balanceOf - 查询余额
+  {
+    type: 'function',
+    name: 'balanceOf',
+    stateMutability: 'view',
+    inputs: [{ name: 'account', type: 'address' }],
+    outputs: [{ name: '', type: 'uint256' }]
+  },
+  // transfer - 转账
+  {
+    type: 'function',
+    name: 'transfer',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'to', type: 'address' },
+      { name: 'amount', type: 'uint256' }
+    ],
+    outputs: [{ name: '', type: 'bool' }]
+  },
+  // decimals - 查询精度
+  {
+    type: 'function',
+    name: 'decimals',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint8' }]
+  },
+  // symbol - 查询符号
+  {
+    type: 'function',
+    name: 'symbol',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ name: '', type: 'string' }]
+  }
+];
 
 // 代币信息接口
 export interface TokenInfo {
@@ -62,6 +182,7 @@ export interface TokenInfo {
   decimals: number;
   balance?: string;
   logo?: string;
+  chainKey?: string; // 代币所属链的key
 }
 
 // 默认代币列表

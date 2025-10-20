@@ -16,7 +16,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useWallet } from '@/contexts/WalletContext';
 import { usePaymentPassword } from '@/contexts/PaymentPasswordContext';
 import { useRouter, useGlobalSearchParams } from 'expo-router';
-import { CHAINS, DEFAULT_TOKENS, TokenInfo } from '@/constants/rpc';
+import { CHAINS, DEFAULT_TOKENS, TokenInfo, USDT_CONTRACTS } from '@/constants/rpc';
 import { getNativeBalance, getTokenBalance, getTokenInfo, generateTransferData, sendNativeTransaction, sendTokenTransaction, calculateMaxNativeAmount, getGasPrice } from '@/utils/blockchain';
 import { calculateCnyValue } from '@/utils/currencyConverter';
 import { formatBalanceDisplay, formatBalancePrecise, getBalanceUnitDescription } from '@/utils/format';
@@ -679,6 +679,9 @@ export default function HomeScreen() {
     if (generatingTx) return;
 
     const { selectedToken, transferAmount, recipientAddress, selectedChain, walletMode } = transferData;
+    
+    // 获取实际的链key（如果是'all'，使用token的chainKey或默认为'life'）
+    const actualChain = selectedToken?.chainKey || (selectedChain === 'all' ? 'life' : selectedChain);
 
     // 区分内部钱包和硬件钱包
     if (walletMode === 'internal') {
@@ -687,35 +690,35 @@ export default function HomeScreen() {
 
       try {
         // 检查gas费用
-        const gasPrice = await getGasPrice(selectedChain);
+        const gasPrice = await getGasPrice(actualChain);
         const gasLimit = isNativeToken ? 21000 : 70000; // 主币21000，代币70000
         const gasCostInWei = BigInt(gasPrice) * BigInt(gasLimit);
-        const gasCostInEth = Number(gasCostInWei) / Math.pow(10, CHAINS[selectedChain].decimals);
+        const gasCostInEth = Number(gasCostInWei) / Math.pow(10, CHAINS[actualChain].decimals);
 
         if (isNativeToken) {
           // 主币转账：检查余额是否足够（转账金额 + gas费）
-          const nativeBalance = await getNativeBalance(selectedChain, currentAddress);
+          const nativeBalance = await getNativeBalance(actualChain, currentAddress);
           const totalCost = parseFloat(transferAmount) + gasCostInEth;
 
           if (parseFloat(nativeBalance) < totalCost) {
             Alert.alert('余额不足',
-              `当前余额: ${nativeBalance} ${CHAINS[selectedChain].symbol}\n` +
-              `转账金额: ${transferAmount} ${CHAINS[selectedChain].symbol}\n` +
-              `Gas费用: ${gasCostInEth.toFixed(6)} ${CHAINS[selectedChain].symbol}\n` +
-              `所需总额: ${totalCost.toFixed(6)} ${CHAINS[selectedChain].symbol}`,
+              `当前余额: ${nativeBalance} ${CHAINS[actualChain].symbol}\n` +
+              `转账金额: ${transferAmount} ${CHAINS[actualChain].symbol}\n` +
+              `Gas费用: ${gasCostInEth.toFixed(6)} ${CHAINS[actualChain].symbol}\n` +
+              `所需总额: ${totalCost.toFixed(6)} ${CHAINS[actualChain].symbol}`,
               [{ text: '确定', style: 'default' }]
             );
             return;
           }
         } else {
           // 代币转账：检查主币余额是否足够支付gas
-          const nativeBalance = await getNativeBalance(selectedChain, currentAddress);
+          const nativeBalance = await getNativeBalance(actualChain, currentAddress);
 
           if (parseFloat(nativeBalance) < gasCostInEth) {
             Alert.alert('Gas费不足',
-              `转账代币需要 ${CHAINS[selectedChain].symbol} 作为gas费\n` +
-              `当前 ${CHAINS[selectedChain].symbol} 余额: ${nativeBalance}\n` +
-              `所需gas费: ${gasCostInEth.toFixed(6)} ${CHAINS[selectedChain].symbol}`,
+              `转账代币需要 ${CHAINS[actualChain].symbol} 作为gas费\n` +
+              `当前 ${CHAINS[actualChain].symbol} 余额: ${nativeBalance}\n` +
+              `所需gas费: ${gasCostInEth.toFixed(6)} ${CHAINS[actualChain].symbol}`,
               [{ text: '确定', style: 'default' }]
             );
             return;
@@ -727,8 +730,8 @@ export default function HomeScreen() {
           '确认交易',
           `发送: ${transferAmount} ${selectedToken.symbol}\n` +
           `到: ${formatAddress(recipientAddress)}\n` +
-          `网络: ${CHAINS[selectedChain].symbol}\n` +
-          `预估Gas费: ${gasCostInEth.toFixed(6)} ${CHAINS[selectedChain].symbol}\n\n` +
+          `网络: ${CHAINS[actualChain].symbol}\n` +
+          `预估Gas费: ${gasCostInEth.toFixed(6)} ${CHAINS[actualChain].symbol}\n\n` +
           '请确认交易信息无误',
           [
             { text: '取消', style: 'cancel' },
@@ -758,7 +761,7 @@ export default function HomeScreen() {
                   if (isNativeToken) {
                     // 发送主币交易
                     receipt = await sendNativeTransaction(
-                      selectedChain,
+                      actualChain,
                       account.privateKey,
                       recipientAddress,
                       transferAmount
@@ -766,7 +769,7 @@ export default function HomeScreen() {
                   } else {
                     // 发送代币交易
                     receipt = await sendTokenTransaction(
-                      selectedChain,
+                      actualChain,
                       account.privateKey,
                       selectedToken!.address,
                       recipientAddress,
@@ -874,11 +877,14 @@ export default function HomeScreen() {
     }
 
     try {
+      // 获取实际的链key（如果是'all'，使用token的chainKey或默认为'life'）
+      const actualChain = selectedToken.chainKey || (selectedChain === 'all' ? 'life' : selectedChain);
+      
       const isNativeToken = selectedToken.address === '0x0000000000000000000000000000000000000000';
 
       if (isNativeToken) {
         // 主币：计算最大可转账金额（扣除gas费）
-        const maxAmount = await calculateMaxNativeAmount(selectedChain, currentAddress);
+        const maxAmount = await calculateMaxNativeAmount(actualChain, currentAddress);
 
         if (parseFloat(maxAmount) <= 0) {
           ToastManager.error({
@@ -895,8 +901,6 @@ export default function HomeScreen() {
         }
       } else {
         // 代币：直接使用全部余额（但需要检查主币gas是否充足）
-        // 获取实际的链key（如果是'all'，使用token的chainKey）
-        const actualChain = selectedToken.chainKey || (selectedChain === 'all' ? 'life' : selectedChain);
 
         const tokenBalance = await getTokenBalance(
           actualChain,
@@ -1020,40 +1024,43 @@ export default function HomeScreen() {
 
     // 区分内部钱包和硬件钱包
     if (walletMode === 'internal') {
+      // 获取实际的链key（如果是'all'，使用token的chainKey或默认为'life'）
+      const actualChain = selectedToken.chainKey || (selectedChain === 'all' ? 'life' : selectedChain);
+      
       // 内部钱包：先进行gas检查
       const isNativeToken = selectedToken.address === '0x0000000000000000000000000000000000000000';
 
       try {
         // 检查gas费用
-        const gasPrice = await getGasPrice(selectedChain);
+        const gasPrice = await getGasPrice(actualChain);
         const gasLimit = isNativeToken ? 21000 : 70000; // 主币21000，代币70000
         const gasCostInWei = BigInt(gasPrice) * BigInt(gasLimit);
-        const gasCostInEth = Number(gasCostInWei) / Math.pow(10, CHAINS[selectedChain].decimals);
+        const gasCostInEth = Number(gasCostInWei) / Math.pow(10, CHAINS[actualChain].decimals);
 
         if (isNativeToken) {
           // 主币转账：检查余额是否足够（转账金额 + gas费）
-          const nativeBalance = await getNativeBalance(selectedChain, currentAddress);
+          const nativeBalance = await getNativeBalance(actualChain, currentAddress);
           const totalCost = parseFloat(transferAmount) + gasCostInEth;
 
           if (parseFloat(nativeBalance) < totalCost) {
             Alert.alert('余额不足',
-              `当前余额: ${nativeBalance} ${CHAINS[selectedChain].symbol}\n` +
-              `转账金额: ${transferAmount} ${CHAINS[selectedChain].symbol}\n` +
-              `Gas费用: ${gasCostInEth.toFixed(6)} ${CHAINS[selectedChain].symbol}\n` +
-              `所需总额: ${totalCost.toFixed(6)} ${CHAINS[selectedChain].symbol}`,
+              `当前余额: ${nativeBalance} ${CHAINS[actualChain].symbol}\n` +
+              `转账金额: ${transferAmount} ${CHAINS[actualChain].symbol}\n` +
+              `Gas费用: ${gasCostInEth.toFixed(6)} ${CHAINS[actualChain].symbol}\n` +
+              `所需总额: ${totalCost.toFixed(6)} ${CHAINS[actualChain].symbol}`,
               [{ text: '确定', style: 'default' }]
             );
             return;
           }
         } else {
           // 代币转账：检查主币余额是否足够支付gas
-          const nativeBalance = await getNativeBalance(selectedChain, currentAddress);
+          const nativeBalance = await getNativeBalance(actualChain, currentAddress);
 
           if (parseFloat(nativeBalance) < gasCostInEth) {
             Alert.alert('Gas费不足',
-              `转账代币需要 ${CHAINS[selectedChain].symbol} 作为gas费\n` +
-              `当前 ${CHAINS[selectedChain].symbol} 余额: ${nativeBalance}\n` +
-              `所需gas费: ${gasCostInEth.toFixed(6)} ${CHAINS[selectedChain].symbol}`,
+              `转账代币需要 ${CHAINS[actualChain].symbol} 作为gas费\n` +
+              `当前 ${CHAINS[actualChain].symbol} 余额: ${nativeBalance}\n` +
+              `所需gas费: ${gasCostInEth.toFixed(6)} ${CHAINS[actualChain].symbol}`,
               [{ text: '确定', style: 'default' }]
             );
             return;
@@ -1065,8 +1072,8 @@ export default function HomeScreen() {
           '确认交易',
           `发送: ${transferAmount} ${selectedToken.symbol}\n` +
           `到: ${formatAddress(recipientAddress)}\n` +
-          `网络: ${CHAINS[selectedChain].symbol}\n` +
-          `预估Gas费: ${gasCostInEth.toFixed(6)} ${CHAINS[selectedChain].symbol}\n\n` +
+          `网络: ${CHAINS[actualChain].symbol}\n` +
+          `预估Gas费: ${gasCostInEth.toFixed(6)} ${CHAINS[actualChain].symbol}\n\n` +
           '请确认交易信息无误',
           [
             { text: '取消', style: 'cancel' },
@@ -2842,20 +2849,15 @@ export default function HomeScreen() {
                   } else {
                     // 如果找不到USDT，根据当前链创建默认的USDT代币信息
                     const actualChain = selectedChain === 'all' ? 'life' : selectedChain;
-                    const usdtAddresses = {
-                      life: '0x8BdCaeaBe4cc30C3F32510880f310044f34DA3F3',
-                      ethereum: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
-                      bsc: '0x55d398326f99059fF775485246999027B3197955'
-                    };
-                    const usdtDecimals = {
+                    const usdtDecimals: Record<string, number> = {
                       life: 18,
                       ethereum: 6,
                       bsc: 18
                     };
                     const defaultUsdtToken = {
-                      address: usdtAddresses[actualChain],
+                      address: USDT_CONTRACTS[actualChain],
                       symbol: 'USDT',
-                      decimals: usdtDecimals[actualChain],
+                      decimals: usdtDecimals[actualChain] || 18,
                       name: 'Tether USD',
                       balance: '0',
                       chainKey: actualChain

@@ -14,7 +14,7 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import Svg, { Path } from 'react-native-svg';
+import { Svg, Path, Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useWallet } from '@/contexts/WalletContext';
@@ -25,7 +25,15 @@ import {
   submitIdentityInfo,
   uploadKycImages,
 } from '@/utils/ctoc';
-
+import {
+  C2C_SPACING,
+  C2C_FONTS,
+  C2C_COLORS,
+  getC2CInputStyle,
+  getC2CButtonStyle,
+  getC2CButtonTextStyle,
+  getC2CTouchableStyle,
+} from '@/utils/c2cResponsive';
 interface SelectedImageState {
   previewUri: string | null;
   asset: KycAssetInput | null;
@@ -60,7 +68,7 @@ const IdentityVerificationScreen = () => {
     }
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== ImagePicker.PermissionStatus.GRANTED) {
-      Alert.alert('提示', '请开启相册访问权限以上传身份证');
+      Alert.alert('提示', '请开启相册权限以上传身份证');
       return false;
     }
     return true;
@@ -99,7 +107,7 @@ const IdentityVerificationScreen = () => {
         const asset = result.assets[0];
         const fileSize = asset.fileSize;
         if (fileSize && fileSize > 10 * 1024 * 1024) {
-          Alert.alert('提示', '请选择大小不超过10MB的图片');
+          Alert.alert('提示', '图片大小不能超过10MB');
           return;
         }
 
@@ -186,10 +194,10 @@ const IdentityVerificationScreen = () => {
 
       await fetchVerificationStatus(currentAddress).catch(() => undefined);
 
-      Alert.alert('提交成功', '您的身份认证信息已提交，请等待审核', [
+      Alert.alert('提交成功', '您的身份验证请求已提交，我们将尽快审核。', [
         {
           text: '确定',
-          onPress: () => router.replace('/merchant-application'),
+          onPress: () => router.replace('/C2C/merchant-application'),
         },
       ]);
     } catch (error: any) {
@@ -211,12 +219,9 @@ const IdentityVerificationScreen = () => {
 
   const CameraIcon = () => (
     <Svg width="51" height="51" viewBox="0 0 51 51" fill="none">
+      <Circle cx="25.5" cy="25.5" r="25.5" fill="#21C161" />
       <Path
-        d="M25.5 51C39.5833 51 51 39.5833 51 25.5C51 11.4167 39.5833 0 25.5 0C11.4167 0 0 11.4167 0 25.5C0 39.5833 11.4167 51 25.5 51Z"
-        fill="#22C55E"
-      />
-      <Path
-        d="M34 19H30.83L29 17H22L20.17 19H17C15.9 19 15 19.9 15 21V31C15 32.1 15.9 33 17 33H34C35.1 33 36 32.1 36 31V21C36 19.9 35.1 19 34 19ZM25.5 29.5C22.74 29.5 20.5 27.26 20.5 24.5C20.5 21.74 22.74 19.5 25.5 19.5C28.26 19.5 30.5 21.74 30.5 24.5C30.5 27.26 28.26 29.5 25.5 29.5Z"
+        d="M34.9935 20.5464L34.991 20.5489C34.4828 20.0228 33.7811 19.7335 33.0522 19.7485H30.6672L30.1193 18.2972C29.9631 17.9356 29.7102 17.6239 29.3879 17.3995C29.0681 17.1551 28.6813 17.0154 28.2821 17.0005H22.8055C22.4088 17.013 22.0245 17.1526 21.7121 17.3995C21.3873 17.6239 21.1344 17.9356 20.9758 18.2972L20.3807 19.7485H17.9461C17.2172 19.7335 16.5156 20.0228 16.0073 20.5489C15.4842 21.0601 15.1966 21.7658 15.2115 22.4964V32.1442C15.1966 32.8773 15.4842 33.583 16.0073 34.0942C16.5156 34.6204 17.2172 34.9096 17.9461 34.8947H33.0547C33.7811 34.8997 34.4803 34.6104 34.9935 34.0942C35.5067 33.578 35.7943 32.8748 35.7893 32.1442V22.4964C35.8042 21.7633 35.5166 21.0576 34.9935 20.5464ZM25.5004 31.6954C23.0038 31.6954 20.9782 29.6606 20.9782 27.1495C20.9782 24.6384 23.0013 22.6011 25.4979 22.6011C27.9945 22.6011 30.0201 24.6359 30.0201 27.147C30.0127 29.6556 27.9945 31.6879 25.5004 31.6954ZM25.5004 24.1472C23.822 24.1472 22.4633 25.5162 22.4633 27.2019C22.4633 28.89 23.8244 30.2565 25.5004 30.2565C27.1789 30.2565 28.5375 28.8876 28.5375 27.2019C28.5449 26.389 28.2276 25.6084 27.6549 25.0349C27.0847 24.4589 26.3087 24.1397 25.5004 24.1472Z"
         fill="white"
       />
     </Svg>
@@ -237,17 +242,17 @@ const IdentityVerificationScreen = () => {
       <Text style={styles.uploadTitle}>{title}</Text>
       <Text style={styles.uploadSubtitle}>{subtitle}</Text>
       {placeholder.uploadedMeta ? (
-        <Text style={styles.uploadSuccess}>已上传</Text>
+        <Text style={styles.uploadSuccess}>上传成功</Text>
       ) : null}
     </TouchableOpacity>
   );
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
+      <StatusBar barStyle="dark-content" backgroundColor={C2C_COLORS.bgPrimary} translucent />
 
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={handleGoBack}
+        <TouchableOpacity style={getC2CTouchableStyle(styles.backButton)} onPress={handleGoBack}
           disabled={isSubmitting}
         >
           <BackArrowIcon />
@@ -261,14 +266,14 @@ const IdentityVerificationScreen = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.contentContainer, { paddingBottom: (insets?.bottom || 0) + 100 }]}
       >
-        <Text style={styles.subtitle}>请务必使用有效的身份证信息认证</Text>
+        <Text style={styles.subtitle}>请使用您的手持身份证上传您的身份证正反面照片。</Text>
 
         <View style={styles.inputContainer}>
           <Text style={styles.inputLabel}>姓名</Text>
           <TextInput
             style={styles.textInput}
-            placeholder="请输入真实姓名"
-            placeholderTextColor="#7A8080"
+            placeholder="请输入身份证姓名"
+            placeholderTextColor={C2C_COLORS.textSecondary}
             value={name}
             editable={!isSubmitting}
             onChangeText={setName}
@@ -276,11 +281,11 @@ const IdentityVerificationScreen = () => {
         </View>
 
         <View style={styles.inputContainer}>
-          <Text style={styles.inputLabel}>身份证号码</Text>
+          <Text style={styles.inputLabel}>证件号码</Text>
           <TextInput
             style={styles.textInput}
             placeholder="请输入身份证号码"
-            placeholderTextColor="#7A8080"
+            placeholderTextColor={C2C_COLORS.textSecondary}
             value={idNumber}
             editable={!isSubmitting}
             onChangeText={setIdNumber}
@@ -289,20 +294,20 @@ const IdentityVerificationScreen = () => {
         </View>
 
         {renderUploadSlot(
-          '上传身份证正面照片',
-          '支持 JPG、JPEG、PNG 格式，最大支持 10MB',
+          '上传手持身份证人面像',
+          '支持JPG、JPGE、PNG格式，图片大小不能超过5MB',
           frontImage,
           () => handlePickImage('front'),
         )}
 
         {renderUploadSlot(
-          '上传身份证反面照片',
-          '支持 JPG、JPEG、PNG 格式，最大支持 10MB',
+          '上传手持身份证国徽面',
+          '支持JPG、JPGE、PNG格式，图片大小不能超过5MB',
           backImage,
           () => handlePickImage('back'),
         )}
 
-        <Text style={styles.requirementTitle}>拍摄手持身份证的三要素:</Text>
+        <Text style={styles.requirementTitle}>拍摄手持身份证的三要素</Text>
         <Text style={styles.requirementText}>
           {`1、脸部清晰无遮挡;
 2、身份证全部信息清晰无遮挡;
@@ -312,14 +317,21 @@ const IdentityVerificationScreen = () => {
 
       <View style={[styles.bottomContainer, { paddingBottom: 20 + (insets?.bottom || 0) }]}>
         <TouchableOpacity
-          style={[styles.submitButton, isFormReady ? styles.submitButtonEnabled : null]}
+          style={getC2CButtonStyle({
+            variant: 'primary',
+            size: 'large',
+            fullWidth: true,
+            disabled: !isFormReady,
+          })}
           onPress={handleSubmit}
           disabled={!isFormReady}
         >
           {isSubmitting ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={C2C_COLORS.textInverse} />
           ) : (
-            <Text style={styles.submitButtonText}>开始上传</Text>
+            <Text style={getC2CButtonTextStyle({ variant: 'primary', size: 'large' })}>
+              开始上传
+            </Text>
           )}
         </TouchableOpacity>
       </View>
@@ -330,15 +342,15 @@ const IdentityVerificationScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: C2C_COLORS.bgPrimary,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: C2C_SPACING.pageHorizontal,
     paddingTop: 30,
-    paddingBottom: 16,
+    paddingBottom: C2C_SPACING.cardPadding,
     minHeight: 44,
   },
   backButton: {
@@ -348,10 +360,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#0A130F',
-    lineHeight: 22,
+    fontSize: C2C_FONTS.titleSmall,
+    fontWeight: 'bold',
+    color: C2C_COLORS.textPrimary,
+    lineHeight: 24,
   },
   headerRight: {
     width: 23,
@@ -361,61 +373,66 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   contentContainer: {
-    paddingHorizontal: 14,
+    paddingLeft: 14,
+    paddingRight: 15,
     paddingTop: 0,
   },
   subtitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#0A130F',
-    lineHeight: 17,
+    fontSize: C2C_FONTS.bodyLarge,
+    fontWeight: 'bold',
+    color: C2C_COLORS.textPrimary,
+    lineHeight: 19,
+    marginTop: C2C_SPACING.sectionGap,
     marginBottom: 14,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F8F8F8',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 16,
-    marginBottom: 8,
+    backgroundColor: C2C_COLORS.bgSecondary,
+    borderRadius: C2C_SPACING.smallGap,
+    paddingLeft: 14,
+    paddingRight: 15,
+    paddingVertical: C2C_SPACING.cardPadding,
+    marginBottom: C2C_SPACING.smallGap,
     minHeight: 52,
   },
   inputLabel: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#0A130F',
-    lineHeight: 20,
+    fontSize: C2C_FONTS.bodyMedium + 1,
+    fontWeight: 'bold',
+    color: C2C_COLORS.textPrimary,
+    lineHeight: 22,
   },
   textInput: {
     flex: 1,
-    fontSize: 13,
-    color: '#0A130F',
+    fontSize: C2C_FONTS.label,
+    color: C2C_COLORS.textPrimary,
     lineHeight: 20,
     textAlign: 'right',
     marginLeft: 10,
   },
   uploadContainer: {
-    backgroundColor: '#F8F8F8',
-    borderRadius: 8,
-    paddingVertical: 25,
-    paddingHorizontal: 54,
-    marginTop: 8,
-    marginBottom: 8,
+    backgroundColor: C2C_COLORS.bgSecondary,
+    borderRadius: C2C_SPACING.smallGap,
+    paddingTop: C2C_SPACING.sectionGap,
+    paddingBottom: C2C_SPACING.sectionGap + 4,
+    paddingLeft: 54,
+    paddingRight: 56,
+    marginTop: C2C_SPACING.smallGap,
+    marginBottom: C2C_SPACING.smallGap,
     alignItems: 'center',
   },
   uploadTitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#0A130F',
-    lineHeight: 17,
-    marginTop: 20,
+    fontSize: C2C_FONTS.bodyLarge,
+    fontWeight: 'bold',
+    color: C2C_COLORS.textPrimary,
+    lineHeight: 19,
+    marginTop: 19,
     textAlign: 'center',
   },
   uploadSubtitle: {
     fontSize: 10,
-    color: '#7A8080',
+    color: C2C_COLORS.textSecondary,
     lineHeight: 12,
     marginTop: 9,
     textAlign: 'center',
@@ -423,53 +440,40 @@ const styles = StyleSheet.create({
   uploadPreview: {
     width: 120,
     height: 80,
-    borderRadius: 8,
+    borderRadius: C2C_SPACING.smallGap,
   },
   uploadSuccess: {
-    marginTop: 8,
-    fontSize: 12,
-    color: '#22C55E',
+    marginTop: C2C_SPACING.smallGap,
+    fontSize: C2C_FONTS.bodySmall,
+    color: C2C_COLORS.success,
   },
   requirementTitle: {
-    fontSize: 14,
-    color: '#0A130F',
-    lineHeight: 17,
-    marginTop: 25,
+    fontSize: C2C_FONTS.bodyLarge,
+    fontWeight: 'bold',
+    color: C2C_COLORS.textPrimary,
+    lineHeight: 19,
+    marginTop: C2C_SPACING.sectionGap,
     marginBottom: 13,
   },
   requirementText: {
-    fontSize: 12,
-    color: '#7A8080',
+    fontSize: C2C_FONTS.bodySmall,
+    color: C2C_COLORS.textSecondary,
     lineHeight: 18,
-    width: 220,
+    width: 166,
+    marginLeft: 2,
   },
   bottomContainer: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: C2C_COLORS.bgPrimary,
     paddingHorizontal: 26,
     paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#eaeaea',
-  },
-  submitButton: {
-    backgroundColor: '#D3D4D5',
-    borderRadius: 25,
-    paddingVertical: 12,
-    alignItems: 'center',
-    minHeight: 48,
-    justifyContent: 'center',
-  },
-  submitButtonEnabled: {
-    backgroundColor: '#0A130F',
-  },
-  submitButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    lineHeight: 22,
+    borderTopColor: C2C_COLORS.borderLight,
   },
 });
 
 export default IdentityVerificationScreen;
+
+
 
 
 
