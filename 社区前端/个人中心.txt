@@ -1,0 +1,493 @@
+import React from "react";
+import { SafeAreaView, View, ScrollView, Text, Image, TouchableOpacity, StyleSheet, } from "react-native";
+export default (props : any) => {
+	return (
+		<SafeAreaView style={styles.container}>
+			<ScrollView  style={styles.scrollView}>
+				<View style={styles.column}>
+					<View style={styles.column2}>
+						<View style={styles.column3}>
+							<View style={styles.row}>
+									
+							</View>
+							<View style={styles.row2}>
+								<Image
+									source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/aeynlwqv_expires_30_days.png"}} 
+									resizeMode = {"stretch"}
+									style={styles.image4}
+								/>
+								<View style={styles.box}>
+								</View>
+								<Image
+									source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/x3a5lz6b_expires_30_days.png"}} 
+									resizeMode = {"stretch"}
+									style={styles.image5}
+								/>
+								<Image
+									source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/7rca90ww_expires_30_days.png"}} 
+									resizeMode = {"stretch"}
+									style={styles.image4}
+								/>
+							</View>
+						</View>
+						<Image
+							source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/8gpzd9po_expires_30_days.png"}} 
+							resizeMode = {"stretch"}
+							style={styles.absoluteImage}
+						/>
+					</View>
+					<View style={styles.view2}>
+						<TouchableOpacity style={styles.button} onPress={()=>alert('Pressed!')}>
+							<Text style={styles.text2}>
+								{"编辑"}
+							</Text>
+						</TouchableOpacity>
+					</View>
+				</View>
+				<View style={styles.column4}>
+					<Text style={styles.text3}>
+						{"wallpapers4k"}
+					</Text>
+					<Text style={styles.text4}>
+						{"私信请看我置顶动态联系我 新老用户手续永久返还邀请码Lx999 推特:Qingwatyees 我在广场只有唯一小号"}
+					</Text>
+					<View style={styles.row3}>
+						<Text style={styles.text5}>
+							{"1,132"}
+						</Text>
+						<Text style={styles.text6}>
+							{"关注"}
+						</Text>
+						<Text style={styles.text7}>
+							{"60K"}
+						</Text>
+						<Text style={styles.text8}>
+							{"粉丝"}
+						</Text>
+						<Text style={styles.text9}>
+							{"0"}
+						</Text>
+						<Text style={styles.text10}>
+							{"点赞"}
+						</Text>
+					</View>
+				</View>
+				<View style={styles.column5}>
+					<View style={styles.row4}>
+						<Text style={styles.text11}>
+							{"帖子"}
+						</Text>
+						<Text style={styles.text12}>
+							{"回复"}
+						</Text>
+						<Text style={styles.text13}>
+							{"喜欢"}
+						</Text>
+					</View>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/4tjfgvqy_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image6}
+					/>
+				</View>
+				<View style={styles.column6}>
+					<View style={styles.row5}>
+						<Image
+							source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/6iq9c62d_expires_30_days.png"}} 
+							resizeMode = {"stretch"}
+							style={styles.image7}
+						/>
+						<View style={styles.column7}>
+							<Text style={styles.text14}>
+								{"NBA"}
+							</Text>
+							<Text style={styles.text15}>
+								{"1小时前"}
+							</Text>
+						</View>
+						<Image
+							source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/4ii95236_expires_30_days.png"}} 
+							resizeMode = {"stretch"}
+							style={styles.image4}
+						/>
+					</View>
+					<Text style={styles.text16}>
+						{"微策略将出售 17.5 亿美元可转换票据以购买更多比特币，按照当前的币价.17.5亿美元可以购买19230枚BTC，足够将比特币的价格拉到10万以上"}
+					</Text>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/57ohqciu_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image8}
+					/>
+					<View style={styles.row6}>
+						<View style={styles.row7}>
+							<Image
+								source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/p0y1dw4f_expires_30_days.png"}} 
+								resizeMode = {"stretch"}
+								style={styles.image9}
+							/>
+							<Text style={styles.text10}>
+								{"12万"}
+							</Text>
+						</View>
+						<View style={styles.row8}>
+							<Image
+								source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/9u5b72ws_expires_30_days.png"}} 
+								resizeMode = {"stretch"}
+								style={styles.image9}
+							/>
+							<Text style={styles.text17}>
+								{"6.8万"}
+							</Text>
+						</View>
+						<View style={styles.row9}>
+							<Image
+								source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/cktup191_expires_30_days.png"}} 
+								resizeMode = {"stretch"}
+								style={styles.image10}
+							/>
+							<Text style={styles.text10}>
+								{"25"}
+							</Text>
+						</View>
+						<View style={styles.row10}>
+							<Image
+								source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/k5qpjqcj_expires_30_days.png"}} 
+								resizeMode = {"stretch"}
+								style={styles.image10}
+							/>
+							<Text style={styles.text10}>
+								{"25"}
+							</Text>
+						</View>
+					</View>
+				</View>
+				<View style={styles.view3}>
+					<View style={styles.box2}>
+					</View>
+				</View>
+				<View style={styles.row11}>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/xydktnnl_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image7}
+					/>
+					<View style={styles.column7}>
+						<Text style={styles.text14}>
+							{"NBA"}
+						</Text>
+						<Text style={styles.text15}>
+							{"1小时前"}
+						</Text>
+					</View>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/4hsxczww_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image4}
+					/>
+				</View>
+				<View style={styles.column8}>
+					<Text style={styles.text18}>
+						{"微策略将出售 17.5 亿美元可转换票据以购买更多比特币，按照当前的币价.17.5亿美元可以购买19230枚BTC，足够将比特币的价格拉到10万以上"}
+					</Text>
+					<View style={styles.absoluteView}>
+						{/* <View style={styles.box3}>
+						</View> */}
+					</View>
+				</View>
+			</ScrollView>
+		</SafeAreaView>
+	)
+}
+const styles = StyleSheet.create({
+	container: {
+		flex: 1,
+		backgroundColor: "#FFFFFF",
+	},
+	absoluteImage: {
+		position: "absolute",
+		bottom: -41,
+		left: 16,
+		width: 49,
+		height: 49,
+	},
+	absoluteView: {
+		position: "absolute",
+		bottom: -2,
+		right: -20,
+		alignItems: "center",
+		backgroundColor: "#FFFFFF",
+	},
+	box: {
+		flex: 1,
+	},
+	box2: {
+		width: 303,
+		height: 1,
+		backgroundColor: "#E9E9E9",
+	},
+	box3: {
+		width: 134,
+		height: 5,
+		backgroundColor: "#0A0F13",
+		borderRadius: 100,
+		marginVertical: 15,
+	},
+	button: {
+		backgroundColor: "#E9E9E9",
+		borderRadius: 27,
+		paddingVertical: 8,
+		paddingHorizontal: 24,
+		marginRight: 15,
+	},
+	column: {
+		marginBottom: 19,
+	},
+	column2: {
+		marginBottom: 12,
+	},
+	column3: {
+		backgroundColor: "#7A8080",
+		paddingTop: 13,
+		paddingBottom: 25,
+	},
+	column4: {
+		marginBottom: 6,
+		marginHorizontal: 14,
+	},
+	column5: {
+		backgroundColor: "#FFFFFF",
+		paddingVertical: 13,
+		paddingHorizontal: 14,
+		marginBottom: 5,
+	},
+	column6: {
+		marginBottom: 13,
+		marginHorizontal: 14,
+	},
+	column7: {
+		flex: 1,
+		marginRight: 12,
+	},
+	column8: {
+		alignSelf: "flex-start",
+		marginBottom: 2,
+		marginLeft: 58,
+	},
+	image: {
+		width: 17,
+		height: 10,
+		marginRight: 4,
+	},
+	image2: {
+		width: 15,
+		height: 11,
+		marginRight: 5,
+	},
+	image3: {
+		width: 23,
+		height: 10,
+	},
+	image4: {
+		width: 24,
+		height: 24,
+	},
+	image5: {
+		width: 24,
+		height: 24,
+		marginRight: 10,
+	},
+	image6: {
+		height: 1,
+	},
+	image7: {
+		width: 35,
+		height: 35,
+		marginRight: 7,
+	},
+	image8: {
+		width: 154,
+		height: 208,
+		marginBottom: 8,
+		marginLeft: 44,
+		marginRight: 149,
+	},
+	image9: {
+		width: 18,
+		height: 18,
+		marginRight: 1,
+	},
+	image10: {
+		width: 18,
+		height: 18,
+		marginRight: 2,
+	},
+	row: {
+		flexDirection: "row",
+		alignItems: "center",
+		marginBottom: 40,
+		marginHorizontal: 14,
+	},
+	row2: {
+		flexDirection: "row",
+		marginHorizontal: 14,
+	},
+	row3: {
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		alignItems: "center",
+		paddingLeft: 1,
+	},
+	row4: {
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		alignItems: "center",
+		marginBottom: 12,
+	},
+	row5: {
+		flexDirection: "row",
+		marginBottom: 6,
+	},
+	row6: {
+		flexDirection: "row",
+		marginLeft: 44,
+		marginRight: 1,
+	},
+	row7: {
+		flexDirection: "row",
+		marginRight: 52,
+	},
+	row8: {
+		flex: 1,
+		flexDirection: "row",
+		marginRight: 12,
+	},
+	row9: {
+		flexDirection: "row",
+		marginRight: 53,
+	},
+	row10: {
+		flexDirection: "row",
+		marginRight: 3,
+	},
+	row11: {
+		flexDirection: "row",
+		marginBottom: 6,
+		marginHorizontal: 14,
+	},
+	scrollView: {
+		flex: 1,
+		backgroundColor: "#FFFFFF",
+	},
+	text: {
+		color: "#FFFFFF",
+		fontSize: 15,
+	},
+	text2: {
+		color: "#0A130F",
+		fontSize: 11,
+	},
+	text3: {
+		color: "#0A0F13",
+		fontSize: 18,
+		fontWeight: "bold",
+		marginBottom: 10,
+		marginRight: 226,
+	},
+	text4: {
+		color: "#0A130F",
+		fontSize: 12,
+		marginBottom: 13,
+		width: 333,
+	},
+	text5: {
+		color: "#0A0F13",
+		fontSize: 12,
+		fontWeight: "bold",
+		marginRight: 6,
+	},
+	text6: {
+		color: "#7A8080",
+		fontSize: 11,
+		marginRight: 32,
+	},
+	text7: {
+		color: "#0A0F13",
+		fontSize: 12,
+		fontWeight: "bold",
+		marginRight: 5,
+	},
+	text8: {
+		color: "#7A8080",
+		fontSize: 11,
+		marginRight: 29,
+	},
+	text9: {
+		color: "#0A0F13",
+		fontSize: 12,
+		fontWeight: "bold",
+		marginRight: 4,
+	},
+	text10: {
+		color: "#7A8080",
+		fontSize: 11,
+	},
+	text11: {
+		color: "#0A130F",
+		fontSize: 13,
+		fontWeight: "bold",
+		marginRight: 32,
+	},
+	text12: {
+		color: "#7A8080",
+		fontSize: 13,
+		fontWeight: "bold",
+		marginRight: 31,
+	},
+	text13: {
+		color: "#7A8080",
+		fontSize: 13,
+		fontWeight: "bold",
+	},
+	text14: {
+		color: "#0A130F",
+		fontSize: 14,
+		marginBottom: 5,
+		marginHorizontal: 1,
+	},
+	text15: {
+		color: "#7A8080",
+		fontSize: 11,
+		marginHorizontal: 1,
+	},
+	text16: {
+		color: "#0A130F",
+		fontSize: 13,
+		marginBottom: 10,
+		marginLeft: 44,
+		marginRight: 6,
+	},
+	text17: {
+		color: "#7A8080",
+		fontSize: 11,
+		textAlign: "center",
+		flex: 1,
+	},
+	text18: {
+		color: "#0A130F",
+		fontSize: 13,
+		width: 297,
+	},
+	view: {
+		flex: 1,
+		marginRight: 12,
+	},
+	view2: {
+		alignItems: "flex-end",
+	},
+	view3: {
+		alignSelf: "flex-start",
+		marginBottom: 17,
+		marginLeft: 58,
+	},
+});

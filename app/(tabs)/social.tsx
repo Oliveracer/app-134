@@ -14,6 +14,7 @@ import { useAppStore } from '@/app/(socialtabs)/store';
 import { useWallet } from '@/contexts/WalletContext';
 import { DiscoverPage } from '@/app/(socialtabs)/pages/DiscoverPage';
 import { MePage } from '@/app/(socialtabs)/pages/MePage';
+import CommunityContainer from '@/app/(socialtabs)/community/CommunityContainer';
 import * as ImagePicker from 'expo-image-picker';
 import { SvgUri } from 'react-native-svg';
 import { ContactsPage } from '@/app/(socialtabs)/pages/ContactsPage';
@@ -793,14 +794,9 @@ export default function SocialScreen() {
     );
   };
 
-  // 渲染社区页面内容
+  // 渲染社区页面内容 - 使用新的社区组件
   const renderCommunityContent = () => (
-    <DiscoverPage 
-      onPostPress={(post) => {
-        setCurrentPost(post);
-        setShowPostDetail(true);
-      }}
-    />
+    <CommunityContainer />
   );
 
   // 渲染我的页面内容

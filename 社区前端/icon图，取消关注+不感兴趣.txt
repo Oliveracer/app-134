@@ -1,0 +1,473 @@
+import React from "react";
+import { SafeAreaView, View, ScrollView, Image, TouchableOpacity, Text, StyleSheet, } from "react-native";
+export default (props : any) => {
+	return (
+		<SafeAreaView style={styles.container}>
+			<ScrollView  style={styles.scrollView}>
+				<Image
+					source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/eyw7rdgw_expires_30_days.png"}} 
+					resizeMode = {"stretch"}
+					style={styles.image}
+				/>
+				<View style={styles.row}>
+					<TouchableOpacity style={styles.button} onPress={()=>alert('Pressed!')}>
+						<Text style={styles.text}>
+							{"关注"}
+						</Text>
+					</TouchableOpacity>
+					<TouchableOpacity style={styles.button2} onPress={()=>alert('Pressed!')}>
+						<Text style={styles.text}>
+							{"已关注"}
+						</Text>
+					</TouchableOpacity>
+				</View>
+				<Image
+					source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/avrweqth_expires_30_days.png"}} 
+					resizeMode = {"stretch"}
+					style={styles.image2}
+				/>
+				<View style={styles.row2}>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/9ihhz0nw_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image3}
+					/>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/cy70qqju_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image3}
+					/>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/4ol1txbg_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image3}
+					/>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/axb70jcm_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image4}
+					/>
+				</View>
+				<View style={styles.row3}>
+					<View style={styles.view}>
+						<Image
+							source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/k0txlmkq_expires_30_days.png"}} 
+							resizeMode = {"stretch"}
+							style={styles.image5}
+						/>
+					</View>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/wle17fwv_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image6}
+					/>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/iqdvboyu_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image7}
+					/>
+				</View>
+				<View style={styles.row4}>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/j6b52ebl_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image8}
+					/>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/6e2xdw21_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image9}
+					/>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/41a31l1j_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image9}
+					/>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/1mxvahnv_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image9}
+					/>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/05233cya_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image10}
+					/>
+					<View style={styles.box}>
+					</View>
+					<Image
+						source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/4v7zelf8_expires_30_days.png"}} 
+						resizeMode = {"stretch"}
+						style={styles.image11}
+					/>
+				</View>
+				<View style={styles.column}>
+					<View style={styles.view2}>
+						<TouchableOpacity style={styles.buttonRow} onPress={()=>alert('Pressed!')}>
+							<Image
+								source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/fnbc1y4i_expires_30_days.png"}} 
+								resizeMode = {"stretch"}
+								style={styles.image12}
+							/>
+							<Text style={styles.text2}>
+								{"取消关注"}
+							</Text>
+						</TouchableOpacity>
+					</View>
+					<TouchableOpacity style={styles.buttonRow2} onPress={()=>alert('Pressed!')}>
+						<Text style={styles.text3}>
+							{"删除帖子"}
+						</Text>
+						<Image
+							source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/slg4k743_expires_30_days.png"}} 
+							resizeMode = {"stretch"}
+							style={styles.image13}
+						/>
+					</TouchableOpacity>
+					<View style={styles.column2}>
+						<View style={styles.column3}>
+							<View style={styles.view3}>
+								<Image
+									source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/lr4dxy55_expires_30_days.png"}} 
+									resizeMode = {"stretch"}
+									style={styles.image14}
+								/>
+							</View>
+							<Text style={styles.text4}>
+								{"对此帖子不感兴趣"}
+							</Text>
+						</View>
+						<Image
+							source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/5wtxexyt_expires_30_days.png"}} 
+							resizeMode = {"stretch"}
+							style={styles.image15}
+						/>
+						<View style={styles.row5}>
+							<Text style={styles.text6}>
+								{"举报帖子"}
+							</Text>
+							<Image
+								source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/1d6lx11o_expires_30_days.png"}} 
+								resizeMode = {"stretch"}
+								style={styles.image16}
+							/>
+						</View>
+						<Image
+							source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/lwhv6tbp_expires_30_days.png"}} 
+							resizeMode = {"stretch"}
+							style={styles.image17}
+						/>
+						<View style={styles.row6}>
+							<Text style={styles.text7}>
+								{"管理员隐藏"}
+							</Text>
+							<Image
+								source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/emwp5y5i_expires_30_days.png"}} 
+								resizeMode = {"stretch"}
+								style={styles.image18}
+							/>
+						</View>
+						<Image
+							source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/9qf0btep_expires_30_days.png"}} 
+							resizeMode = {"stretch"}
+							style={styles.image15}
+						/>
+						<View style={styles.row7}>
+							<View style={styles.box2}>
+							</View>
+							<Text style={styles.text8}>
+								{"管理员删除"}
+							</Text>
+							<Image
+								source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/q4g4xa8p_expires_30_days.png"}} 
+								resizeMode = {"stretch"}
+								style={styles.image13}
+							/>
+						</View>
+					</View>
+				</View>
+				<Image
+					source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/fvsd7pfi_expires_30_days.png"}} 
+					resizeMode = {"stretch"}
+					style={styles.image19}
+				/>
+				<View style={styles.view4}>
+					<Text style={styles.text9}>
+						{"选中矩形框能看到效果，\n有投影和背景模糊"}
+					</Text>
+				</View>
+			</ScrollView>
+		</SafeAreaView>
+	)
+}
+const styles = StyleSheet.create({
+	container: {
+		flex: 1,
+		backgroundColor: "#FFFFFF",
+	},
+	box: {
+		flex: 1,
+	},
+	box2: {
+		width: 14,
+		height: 13,
+	},
+	button: {
+		backgroundColor: "#0D0F0E",
+		borderRadius: 19,
+		paddingVertical: 4,
+		paddingHorizontal: 11,
+		marginRight: 24,
+	},
+	button2: {
+		backgroundColor: "#A5ADAF",
+		borderRadius: 19,
+		paddingVertical: 5,
+		paddingHorizontal: 10,
+	},
+	buttonRow: {
+		flexDirection: "row",
+		alignItems: "center",
+		backgroundColor: "#FFFFFF",
+		borderRadius: 7,
+		paddingVertical: 9,
+		paddingHorizontal: 13,
+		shadowColor: "#00000024",
+		shadowOpacity: 0.1,
+		shadowOffset: {
+		    width: 0,
+		    height: 3
+		},
+		shadowRadius: 28,
+		elevation: 28,
+	},
+	buttonRow2: {
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		alignItems: "center",
+		backgroundColor: "#FFFFFFBD",
+		borderRadius: 9,
+		paddingVertical: 12,
+		paddingHorizontal: 14,
+		marginBottom: 39,
+		marginLeft: 36,
+	},
+	column: {
+		alignSelf: "flex-start",
+		marginBottom: 54,
+		marginLeft: 125,
+	},
+	column2: {
+		alignSelf: "flex-start",
+		backgroundColor: "#FFFFFFBD",
+		borderRadius: 9,
+		paddingVertical: 14,
+	},
+	column3: {
+		alignSelf: "flex-start",
+		marginBottom: 6,
+		marginHorizontal: 23,
+	},
+	image: {
+		width: 49,
+		height: 49,
+		marginTop: 73,
+		marginBottom: 31,
+		marginLeft: 14,
+		marginRight: 312,
+	},
+	image2: {
+		width: 21,
+		height: 21,
+		marginBottom: 43,
+		marginLeft: 14,
+		marginRight: 340,
+	},
+	image3: {
+		width: 20,
+		height: 20,
+		marginRight: 16,
+	},
+	image4: {
+		width: 20,
+		height: 20,
+	},
+	image5: {
+		width: 19,
+		height: 19,
+	},
+	image6: {
+		width: 24,
+		height: 24,
+		marginRight: 8,
+	},
+	image7: {
+		width: 24,
+		height: 24,
+	},
+	image8: {
+		width: 24,
+		height: 24,
+		marginTop: 22,
+		marginLeft: 14,
+		marginRight: 23,
+	},
+	image9: {
+		width: 24,
+		height: 24,
+		marginTop: 22,
+		marginRight: 23,
+	},
+	image10: {
+		width: 24,
+		height: 24,
+		marginTop: 22,
+	},
+	image11: {
+		width: 24,
+		height: 24,
+		marginBottom: 46,
+		marginRight: 13,
+	},
+	image12: {
+		width: 11,
+		height: 11,
+		marginRight: 9,
+	},
+	image13: {
+		width: 14,
+		height: 13,
+	},
+	image14: {
+		width: 14,
+		height: 14,
+	},
+	image15: {
+		width: 234,
+		height: 1,
+		marginBottom: 12,
+	},
+	image16: {
+		width: 12,
+		height: 14,
+	},
+	image17: {
+		width: 234,
+		height: 1,
+		marginBottom: 13,
+	},
+	image18: {
+		width: 16,
+		height: 14,
+	},
+	image19: {
+		width: 192,
+		height: 87,
+		marginBottom: 11,
+		marginLeft: 137,
+		marginRight: 46,
+	},
+	row: {
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		marginBottom: 32,
+		marginLeft: 14,
+	},
+	row2: {
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		marginBottom: 23,
+		marginLeft: 14,
+	},
+	row3: {
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		alignItems: "center",
+		marginBottom: 32,
+		marginLeft: 19,
+	},
+	row4: {
+		flexDirection: "row",
+		backgroundColor: "#E6E6E6",
+		marginBottom: 59,
+	},
+	row5: {
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		alignItems: "center",
+		marginBottom: 13,
+		marginHorizontal: 23,
+	},
+	row6: {
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		marginBottom: 15,
+		marginHorizontal: 23,
+	},
+	row7: {
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		alignItems: "center",
+		marginHorizontal: 23,
+	},
+	scrollView: {
+		flex: 1,
+		backgroundColor: "#FFFFFF",
+	},
+	text: {
+		color: "#FFFFFF",
+		fontSize: 11,
+	},
+	text2: {
+		color: "#FF5D7A",
+		fontSize: 15,
+	},
+	text3: {
+		color: "#FF5D7A",
+		fontSize: 15,
+		marginRight: 97,
+	},
+	text4: {
+		color: "#0D0F0E",
+		fontSize: 14,
+		marginRight: 85,
+	},
+	text5: {
+		color: "#5C7FA6",
+		fontSize: 14,
+	},
+	text6: {
+		color: "#0D0F0E",
+		fontSize: 14,
+		marginRight: 128,
+	},
+	text7: {
+		color: "#0D0F0E",
+		fontSize: 14,
+		marginRight: 112,
+	},
+	text8: {
+		color: "#FF6E6E",
+		fontSize: 14,
+	},
+	text9: {
+		color: "#FF0000",
+		fontSize: 14,
+		marginRight: 75,
+		width: 144,
+	},
+	view: {
+		marginRight: 13,
+	},
+	view2: {
+		alignItems: "flex-end",
+		marginBottom: 40,
+	},
+	view3: {
+		alignItems: "flex-end",
+	},
+	view4: {
+		alignItems: "flex-end",
+		marginBottom: 119,
+	},
+});

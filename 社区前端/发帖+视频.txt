@@ -1,0 +1,343 @@
+import React from "react";
+import { SafeAreaView, View, ScrollView, Text, Image, TouchableOpacity, StyleSheet, } from "react-native";
+export default (props : any) => {
+	return (
+		<SafeAreaView style={styles.container}>
+			<ScrollView  style={styles.scrollView}>
+				<View style={styles.column}>
+					<View style={styles.row}>
+					</View>
+					<View style={styles.row2}>
+						<Image
+							source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/q6qj9fvh_expires_30_days.png"}} 
+							resizeMode = {"stretch"}
+							style={styles.image4}
+						/>
+						<Text style={styles.text2}>
+							{"发表帖子"}
+						</Text>
+						<TouchableOpacity style={styles.button} onPress={()=>alert('Pressed!')}>
+							<Text style={styles.text3}>
+								{"发布"}
+							</Text>
+						</TouchableOpacity>
+					</View>
+				</View>
+				<View style={styles.view}>
+					<Text style={styles.text4}>
+						{"肩中俞穴 肩即肩部，中即中间，俞即腧穴，此穴在肩部，约当肩胛骨内侧缘之里，故名肩中俞。"}
+					</Text>
+				</View>
+				<Image
+					source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/7lyd2vt6_expires_30_days.png"}} 
+					resizeMode = {"stretch"}
+					style={styles.image5}
+				/>
+				<Image
+					source = {{uri: "https://storage.googleapis.com/tagjs-prod.appspot.com/v1/XYAr79RFIw/3untgpoc_expires_30_days.png"}} 
+					resizeMode = {"stretch"}
+					style={styles.image6}
+				/>
+				<View >
+				</View>
+			</ScrollView>
+		</SafeAreaView>
+	)
+}
+const styles = StyleSheet.create({
+	container: {
+		flex: 1,
+		backgroundColor: "#FFFFFF",
+	},
+	box: {
+		flex: 1,
+	},
+	box2: {
+		width: 134,
+		height: 5,
+		backgroundColor: "#000000",
+		borderRadius: 5,
+	},
+	button: {
+		backgroundColor: "#21C161",
+		borderRadius: 16,
+		paddingVertical: 8,
+		paddingHorizontal: 10,
+	},
+	button2: {
+		flex: 1,
+		alignItems: "center",
+		backgroundColor: "#FFFFFF",
+		borderRadius: 4,
+		paddingVertical: 7,
+		marginRight: 6,
+		shadowColor: "#898A8D",
+		shadowOpacity: 1.0,
+		shadowOffset: {
+		    width: 0,
+		    height: 1
+		},
+	},
+	button3: {
+		flex: 1,
+		alignItems: "center",
+		backgroundColor: "#FFFFFF",
+		borderRadius: 4,
+		paddingVertical: 7,
+		marginRight: 5,
+		shadowColor: "#898A8D",
+		shadowOpacity: 1.0,
+		shadowOffset: {
+		    width: 0,
+		    height: 1
+		},
+	},
+	button4: {
+		flex: 1,
+		alignItems: "center",
+		backgroundColor: "#FFFFFF",
+		borderRadius: 4,
+		paddingVertical: 7,
+		marginRight: 4,
+		shadowColor: "#898A8D",
+		shadowOpacity: 1.0,
+		shadowOffset: {
+		    width: 0,
+		    height: 1
+		},
+	},
+	button5: {
+		flex: 1,
+		alignItems: "center",
+		backgroundColor: "#FFFFFF",
+		borderRadius: 4,
+		paddingVertical: 7,
+		shadowColor: "#898A8D",
+		shadowOpacity: 1.0,
+		shadowOffset: {
+		    width: 0,
+		    height: 1
+		},
+	},
+	button6: {
+		backgroundColor: "#FFFFFF",
+		borderRadius: 4,
+		paddingVertical: 11,
+		paddingHorizontal: 12,
+		marginRight: 14,
+		shadowColor: "#898A8D",
+		shadowOpacity: 1.0,
+		shadowOffset: {
+		    width: 0,
+		    height: 1
+		},
+	},
+	button7: {
+		backgroundColor: "#ADB3BC",
+		borderRadius: 4,
+		paddingVertical: 11,
+		paddingHorizontal: 12,
+		shadowColor: "#898A8D",
+		shadowOpacity: 1.0,
+		shadowOffset: {
+		    width: 0,
+		    height: 1
+		},
+	},
+	button8: {
+		backgroundColor: "#ADB3BC",
+		borderRadius: 4,
+		paddingVertical: 11,
+		paddingHorizontal: 30,
+		marginRight: 6,
+		shadowColor: "#898A8D",
+		shadowOpacity: 1.0,
+		shadowOffset: {
+		    width: 0,
+		    height: 1
+		},
+	},
+	button9: {
+		flex: 1,
+		alignItems: "center",
+		backgroundColor: "#FFFFFF",
+		borderRadius: 4,
+		paddingVertical: 11,
+		marginRight: 6,
+		shadowColor: "#898A8D",
+		shadowOpacity: 1.0,
+		shadowOffset: {
+		    width: 0,
+		    height: 1
+		},
+	},
+	button10: {
+		backgroundColor: "#ADB3BC",
+		borderRadius: 4,
+		paddingVertical: 11,
+		paddingHorizontal: 34,
+		shadowColor: "#898A8D",
+		shadowOpacity: 1.0,
+		shadowOffset: {
+		    width: 0,
+		    height: 1
+		},
+	},
+	column: {
+		paddingVertical: 13,
+		marginBottom: 17,
+	},
+	column2: {
+		backgroundColor: "#CCCED3BF",
+		paddingVertical: 8,
+	},
+	column3: {
+		alignItems: "center",
+		backgroundColor: "#CCCED3BF",
+		paddingVertical: 9,
+		paddingHorizontal: 18,
+	},
+	image: {
+		width: 17,
+		height: 10,
+		marginRight: 4,
+	},
+	image2: {
+		width: 15,
+		height: 11,
+		marginRight: 5,
+	},
+	image3: {
+		width: 23,
+		height: 10,
+	},
+	image4: {
+		width: 23,
+		height: 23,
+		marginRight: 120,
+	},
+	image5: {
+		height: 204,
+		marginBottom: 19,
+		marginHorizontal: 14,
+	},
+	image6: {
+		width: 81,
+		height: 81,
+		marginBottom: 9,
+		marginLeft: 14,
+		marginRight: 280,
+	},
+	row: {
+		flexDirection: "row",
+		alignItems: "center",
+		marginBottom: 35,
+		marginHorizontal: 14,
+	},
+	row2: {
+		flexDirection: "row",
+		alignItems: "center",
+		marginHorizontal: 14,
+	},
+	row3: {
+		flexDirection: "row",
+		backgroundColor: "#CCCED3BF",
+		paddingVertical: 17,
+	},
+	row4: {
+		flexDirection: "row",
+		marginBottom: 12,
+		marginHorizontal: 1,
+	},
+	row5: {
+		flexDirection: "row",
+		marginBottom: 12,
+		marginHorizontal: 19,
+	},
+	row6: {
+		flex: 1,
+		flexDirection: "row",
+		marginRight: 12,
+	},
+	row7: {
+		flexDirection: "row",
+		marginHorizontal: 1,
+	},
+	row8: {
+		alignSelf: "stretch",
+		flexDirection: "row",
+		paddingVertical: 8,
+		marginBottom: 1,
+	},
+	scrollView: {
+		flex: 1,
+		backgroundColor: "#FFFFFF",
+	},
+	text: {
+		color: "#0A130F",
+		fontSize: 15,
+	},
+	text2: {
+		color: "#0D0F0E",
+		fontSize: 16,
+		flex: 1,
+	},
+	text3: {
+		color: "#FFFFFF",
+		fontSize: 14,
+	},
+	text4: {
+		color: "#000000",
+		fontSize: 15,
+		width: 331,
+	},
+	text5: {
+		color: "#3A3B3D",
+		fontSize: 17,
+		marginHorizontal: 28,
+	},
+	text6: {
+		color: "#3A3B3D",
+		fontSize: 17,
+		marginRight: 61,
+	},
+	text7: {
+		color: "#3A3B3D",
+		fontSize: 17,
+		marginRight: 29,
+	},
+	text8: {
+		color: "#000000",
+		fontSize: 22,
+	},
+	text9: {
+		color: "#000000",
+		fontSize: 16,
+	},
+	text10: {
+		color: "#50555C",
+		fontSize: 26,
+		marginHorizontal: 2,
+	},
+	text11: {
+		color: "#50555C",
+		fontSize: 26,
+		marginHorizontal: 3,
+	},
+	view: {
+		alignSelf: "flex-start",
+		marginBottom: 17,
+		marginLeft: 14,
+	},
+	view2: {
+		flex: 1,
+		borderRadius: 4,
+		marginRight: 12,
+	},
+	view3: {
+		flex: 1,
+		borderRadius: 4,
+		marginLeft: 8,
+		marginRight: 12,
+	},
+});
